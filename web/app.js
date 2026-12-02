@@ -307,7 +307,28 @@ function filtrar() {
   progreso();
 }
 
+// ---------------------------------------------------------------- nota rápida
+let anadirFuera = null, anadirPendiente = null;
+const notaTexto = $("#notaTexto"), notaDestino = $("#notaDestino");
+notaDestino.onclick = () => {
+  const p = notaDestino.dataset.destino !== "pendiente";
+  notaDestino.dataset.destino = p ? "pendiente" : "fuera";
+  notaDestino.textContent = p ? "→ Pendiente de confirmar" : "→ Fuera de guion";
+  notaTexto.focus();
+};
+notaTexto.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+  e.preventDefault();
+  const v = notaTexto.value.trim();
+  if (!v) return;
+  const pend = notaDestino.dataset.destino === "pendiente", fn = pend ? anadirPendiente : anadirFuera;
+  if (!fn) return aviso("Esta plantilla no tiene ese apartado", true);
+  fn(v); notaTexto.value = "";
+  aviso(`Apuntado en «${pend ? "Pendiente de confirmar" : "Fuera de guion"}»`);
+});
+
 function pintar() {
+  anadirFuera = anadirPendiente = null;
   const main = $("#formulario"); main.innerHTML = "";
   const nav = $("#indice");
   nav.innerHTML = `<div class="filtros">
@@ -368,6 +389,7 @@ function pintar() {
       const et = document.createElement("span"); et.textContent = "Notas";
       const s = document.createElement("small"); s.textContent = " (una por línea)"; et.append(s);
       const t = areaTexto(nodo.clave, respuestas[nodo.clave], "Cada línea será una viñeta"); t.style.minHeight = "90px";
+      anadirFuera ??= texto => escribirEn(t, (t.value.trim() ? t.value.replace(/\s+$/, "") + "\n" : "") + texto);
       tarjeta.append(campo("c" + i, et, t));
     } else if (nodo.tipo === "checklist") {
       const caja = document.createElement("div");
@@ -386,6 +408,7 @@ function pintar() {
         f.append(cb, tx, x); caja.append(f); return tx;
       };
       const nuevo = () => { const it = { hecho: false, texto: "" }; lista.push(it); fila(it).focus(); };
+      anadirPendiente = texto => { const it = { hecho: false, texto }; lista.push(it); fila(it); marcarCambio(); };
       lista.forEach(fila);
       const b = document.createElement("button"); b.className = "anadir"; b.textContent = "+ Añadir"; b.onclick = nuevo;
       tarjeta.append(caja, b);
@@ -445,6 +468,7 @@ function abrir(nombre, textoMd, origen) {
   pintar();
   marcarCambio(recuperado);
   $("#guardar").disabled = $("#ver").disabled = false;
+  $("#nota").hidden = false;
   aviso(recuperado ? "Borrador recuperado" : textoMd ? `Cargada la anamnesis de ${nombre}${origen ? " (" + origen + ")" : ""}` : `Anamnesis nueva para ${nombre}`);
   window.scrollTo({ top: 0 });
 }

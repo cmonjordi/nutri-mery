@@ -77,6 +77,7 @@
   .filtros input[type=search]:focus { outline: none; border-color: var(--salvia); }
   .filtros label { display: flex; gap: 6px; align-items: center; color: var(--suave); cursor: pointer; }
   .filtros input[type=checkbox] { accent-color: var(--bosque); }
+  [hidden] { display: none !important; }
   .campo > label small { font-weight: 400; color: var(--suave); }
   textarea, input[type=text] {
     width: 100%; border: 1px solid var(--linea); background: #fff; border-radius: 10px;
@@ -127,7 +128,14 @@
   dialog .cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--bosque); color: var(--papel); }
   dialog pre { margin: 0; padding: 20px; overflow: auto; max-height: calc(86vh - 60px); font: 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
 
-  .aviso { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--bosque); color: var(--papel); padding: 12px 20px; border-radius: 12px; transition: transform .25s; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+  .nota-rapida {
+    position: fixed; right: 20px; bottom: 20px; z-index: 15; width: min(360px, calc(100vw - 40px));
+    background: var(--bosque); border-radius: 16px; padding: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.2); display: grid; gap: 6px;
+  }
+  .nota-rapida input[type=text] { border-color: transparent; }
+  .nota-rapida button { justify-self: start; border: 0; background: none; color: var(--mostaza); font-size: 12.5px; cursor: pointer; padding: 0 4px; }
+  .nota-rapida button:hover { text-decoration: underline; }
+  .aviso { position: fixed; bottom: 22px; left: 40%; transform: translateX(-50%) translateY(120px); background: var(--bosque); color: var(--papel); padding: 12px 20px; border-radius: 12px; transition: transform .25s; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
   .aviso.ver { transform: translateX(-50%) translateY(0); }
   .aviso.error { background: var(--terracota); }
 
@@ -170,6 +178,10 @@
   <div class="cab"><strong>anamnesis.md</strong><button class="btn" id="cerrar">Cerrar</button></div>
   <pre id="vistaTexto"></pre>
 </dialog>
+<div class="nota-rapida" id="nota" hidden>
+  <input type="text" id="notaTexto" placeholder="Nota rápida (Enter para apuntar)" autocomplete="off" aria-label="Nota rápida">
+  <button type="button" id="notaDestino" data-destino="fuera" title="Cambiar dónde se apunta">→ Fuera de guion</button>
+</div>
 <div class="aviso" id="aviso"></div>
 
 <script type="module" src="app.js"></script>
