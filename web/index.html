@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anamnesis · Eya Sales</title>
+<style>
+  @font-face { font-family: "Fraunces"; src: url(fuentes/fraunces.woff2) format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Fraunces"; src: url(fuentes/fraunces-italic.woff2) format("woff2"); font-weight: 100 900; font-style: italic; }
+  @font-face { font-family: "DM Sans"; src: url(fuentes/dm-sans.woff2) format("woff2"); font-weight: 100 1000; }
+  :root {
+    --bosque: #1E3A34; --arena: #F3EDE3; --papel: #FCFAF6; --terracota: #C8664A;
+    --mostaza: #E2A93B; --salvia: #8FA89B; --tinta: #22302C; --linea: #E4DccF;
+    --suave: #5E6B66;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+  body { margin: 0; background: var(--arena); color: var(--tinta); font: 15px/1.5 "DM Sans", system-ui, sans-serif; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+
+  header {
+    position: sticky; top: 0; z-index: 10; background: var(--bosque); color: var(--papel);
+    display: flex; align-items: center; gap: 16px; padding: 12px 24px; flex-wrap: wrap;
+  }
+  header h1 { font: 500 22px/1 "Fraunces", serif; margin: 0; letter-spacing: .01em; }
+  header h1 em { font-style: italic; color: var(--mostaza); font-weight: 400; }
+  .cliente { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .cliente label { font-size: 13px; opacity: .8; }
+  select {
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); color: var(--papel);
+    border-radius: 999px; padding: 7px 14px; min-width: 200px;
+  }
+  select option { color: var(--tinta); }
+  .btn {
+    border: 0; border-radius: 999px; padding: 8px 18px; cursor: pointer; font-weight: 600;
+    background: var(--papel); color: var(--bosque);
+  }
+  .btn.principal { background: var(--terracota); color: #fff; }
+  .btn.claro { background: transparent; color: var(--papel); border: 1px solid rgba(255,255,255,.35); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .estado { font-size: 13px; opacity: .85; min-width: 120px; text-align: right; }
+
+  .marco { display: grid; grid-template-columns: 250px 1fr; gap: 28px; max-width: 1180px; margin: 0 auto; padding: 28px 24px 120px; }
+  nav { position: sticky; top: 84px; align-self: start; }
+  nav a {
+    display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 10px;
+    color: var(--tinta); text-decoration: none; font-size: 14px;
+  }
+  nav a:hover, nav a.activa { background: var(--papel); }
+  nav a .cuenta { color: var(--suave); font-size: 12px; white-space: nowrap; }
+  nav a.completa .cuenta { color: var(--bosque); font-weight: 600; }
+  .barra { height: 6px; background: var(--linea); border-radius: 99px; margin: 4px 12px 18px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: var(--salvia); width: 0; transition: width .3s; }
+
+  .vacio { background: var(--papel); border-radius: 18px; padding: 48px; text-align: center; color: var(--suave); }
+  .vacio .privado { font-size: 13px; margin-top: 18px; }
+  .vacio h2 { font: 500 26px "Fraunces", serif; color: var(--bosque); margin: 0 0 8px; }
+
+  section.tarjeta { background: var(--papel); border-radius: 18px; padding: 26px 30px 12px; margin-bottom: 22px; box-shadow: 0 1px 0 var(--linea); }
+  section.tarjeta > h2 { font: 500 24px/1.2 "Fraunces", serif; color: var(--bosque); margin: 0 0 18px; }
+  section.tarjeta > h2 span { color: var(--terracota); font-style: italic; margin-right: 6px; }
+  .campo { margin-bottom: 18px; }
+  .campo > label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .campo > label small { font-weight: 400; color: var(--suave); }
+  textarea, input[type=text] {
+    width: 100%; border: 1px solid var(--linea); background: #fff; border-radius: 10px;
+    padding: 9px 12px; resize: none; overflow: hidden; min-height: 40px; line-height: 1.45;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea:focus, input[type=text]:focus { outline: none; border-color: var(--salvia); box-shadow: 0 0 0 3px rgba(143,168,155,.25); }
+  .campo.lleno > label::before { content: "●"; color: var(--salvia); margin-right: 6px; font-size: 10px; vertical-align: 2px; }
+  .nota { color: var(--suave); font-size: 14px; border-left: 3px solid var(--mostaza); padding: 2px 0 2px 12px; margin: 4px 0 16px; }
+  .subtitulo { font-weight: 600; margin: 8px 0 10px; }
+  .subtitulo small { font-weight: 400; color: var(--suave); }
+  .frecuencias { display: grid; grid-template-columns: minmax(160px, 30%) 1fr; gap: 8px 14px; margin-bottom: 20px; align-items: start; }
+  .frecuencias label { font-weight: 600; font-size: 14px; padding-top: 9px; }
+  .frecuencias label small { display: block; font-weight: 400; color: var(--suave); font-size: 12px; line-height: 1.35; }
+  .check { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .check input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--bosque); flex: none; }
+  .check input[type=text].hecho { text-decoration: line-through; color: var(--suave); }
+  .check .quitar { border: 0; background: none; color: var(--suave); cursor: pointer; font-size: 18px; padding: 0 4px; }
+  .anadir { border: 1px dashed var(--salvia); background: none; color: var(--bosque); border-radius: 999px; padding: 6px 14px; cursor: pointer; margin: 4px 0 18px; }
+
+  dialog { border: 0; border-radius: 18px; padding: 0; width: min(820px, 92vw); max-height: 86vh; background: var(--papel); }
+  dialog::backdrop { background: rgba(30,58,52,.45); }
+  dialog .cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--bosque); color: var(--papel); }
+  dialog pre { margin: 0; padding: 20px; overflow: auto; max-height: calc(86vh - 60px); font: 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+
+  .aviso { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--bosque); color: var(--papel); padding: 12px 20px; border-radius: 12px; transition: transform .25s; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+  .aviso.ver { transform: translateX(-50%) translateY(0); }
+  .aviso.error { background: var(--terracota); }
+
+  @media (max-width: 860px) {
+    .marco { grid-template-columns: 1fr; }
+    nav { display: none; }
+    .frecuencias { grid-template-columns: 1fr; }
+    .frecuencias label { padding-top: 4px; }
+    .cliente { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Anamnesis <em>· Eya Sales</em></h1>
+  <div class="cliente">
+    <button class="btn claro" id="carpeta" hidden>Elegir carpeta personas</button>
+    <label for="cliente">Cliente</label>
+    <select id="cliente"></select>
+    <button class="btn claro" id="abrirMd" title="Abrir un anamnesis.md">Abrir .md</button>
+    <button class="btn claro" id="ver" disabled>Ver .md</button>
+    <button class="btn principal" id="guardar" disabled>Guardar</button>
+  </div>
+  <span class="estado" id="estado"></span>
+  <input type="file" id="archivo" accept=".md,text/markdown,text/plain" hidden>
+</header>
+
+<div class="marco">
+  <nav id="indice"></nav>
+  <main id="formulario">
+    <div class="vacio">
+      <h2>Elige un cliente</h2>
+      <p id="ayuda"></p>
+      <p class="privado">Lo que escribes no sale de este navegador: se guarda en tu ordenador o se descarga como archivo.</p>
+    </div>
+  </main>
+</div>
+
+<dialog id="vista">
+  <div class="cab"><strong>anamnesis.md</strong><button class="btn" id="cerrar">Cerrar</button></div>
+  <pre id="vistaTexto"></pre>
+</dialog>
+<div class="aviso" id="aviso"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+import { esquema as leerEsquema, leerRespuestas, generarMd, respuestasPorDefecto, nombreBonito, nombreCarpetaValido } from "./anamnesis.js";
+
+// Dos formas de guardar:
+//  · Chrome, Brave o Edge en el ordenador: se elige una vez la carpeta `personas/` y la web
+//    lee y escribe directamente `personas/<cliente>/anamnesis.md`.
+//  · Safari, móvil u otros: «Abrir .md» para cargar uno y «Guardar» lo descarga.
+// Nada se envía a ningún servidor.
+
+const $ = s => document.querySelector(s);
+const CON_CARPETA = "showDirectoryPicker" in window;
+let esquema = [], cliente = "", respuestas = {}, cambios = false, carpeta = null;
+
+// ---------------------------------------------------------------- avisos y estado
+function aviso(texto, error = false) {
+  const a = $("#aviso"); a.textContent = texto; a.className = "aviso ver" + (error ? " error" : "");
+  clearTimeout(a._t); a._t = setTimeout(() => a.className = "aviso" + (error ? " error" : ""), 3600);
+}
+let tBorrador;
+function marcarCambio(v = true) {
+  cambios = v;
+  $("#estado").textContent = v ? "Cambios sin guardar" : "";
+  progreso();
+  if (v && cliente) {
+    clearTimeout(tBorrador);
+    tBorrador = setTimeout(() => localStorage.setItem("borrador:" + cliente, JSON.stringify({ fecha: Date.now(), respuestas })), 400);
+  }
+}
+const borrarBorrador = () => { clearTimeout(tBorrador); localStorage.removeItem("borrador:" + cliente); };
+function crecer(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+
+// ---------------------------------------------------------------- carpeta (File System Access)
+const idb = (modo, fn) => new Promise((ok, ko) => {
+  const r = indexedDB.open("anamnesis", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("kv");
+  r.onerror = () => ko(r.error);
+  r.onsuccess = () => {
+    const tx = r.result.transaction("kv", modo), st = tx.objectStore("kv");
+    const q = fn(st); tx.oncomplete = () => ok(q?.result); tx.onerror = () => ko(tx.error);
+  };
+});
+const recordarCarpeta = h => idb("readwrite", st => st.put(h, "carpeta"));
+const carpetaRecordada = () => idb("readonly", st => st.get("carpeta")).catch(() => null);
+
+async function permiso(h, pedir) {
+  const o = { mode: "readwrite" };
+  if ((await h.queryPermission(o)) === "granted") return true;
+  return pedir && (await h.requestPermission(o)) === "granted";
+}
+
+async function usarCarpeta(h) {
+  carpeta = h;
+  $("#carpeta").textContent = "Carpeta: " + h.name;
+  const nombres = [];
+  for await (const [n, e] of h.entries()) if (e.kind === "directory" && !/^[._]/.test(n)) nombres.push(n);
+  nombres.sort((a, b) => a.localeCompare(b, "es"));
+  rellenarClientes(nombres);
+  if (h.name !== "personas") aviso(`Has elegido «${h.name}». Lo normal es elegir la carpeta personas.`);
+}
+
+async function leerDeCarpeta(nombre) {
+  try {
+    const d = await carpeta.getDirectoryHandle(nombre);
+    const f = await (await d.getFileHandle("anamnesis.md")).getFile();
+    return await f.text();
+  } catch { return null; }
+}
+
+async function guardarEnCarpeta(nombre, md) {
+  const d = await carpeta.getDirectoryHandle(nombre, { create: true });
+  const anterior = await leerDeCarpeta(nombre);
+  if (anterior !== null && anterior !== md) await escribir(d, ".anamnesis_anterior.md", anterior);
+  await escribir(d, "anamnesis.md", md);
+}
+async function escribir(dir, nombre, texto) {
+  const w = await (await dir.getFileHandle(nombre, { create: true })).createWritable();
+  await w.write(texto); await w.close();
+}
+
+function descargar(md) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+  a.download = "anamnesis.md";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---------------------------------------------------------------- formulario
+function partir(et) {
+  const m = et.match(/^(.*?)\s*(\(.*\))\s*$/);
+  return m && m[1] ? [m[1], m[2]] : [et, ""];
+}
+function etiquetaHTML(et) {
+  const [a, b] = partir(et);
+  const e = document.createElement("span"); e.textContent = a;
+  if (b) { const s = document.createElement("small"); s.textContent = " " + b; e.append(s); }
+  return e;
+}
+const quitarNegrita = t => t.replace(/\*\*(.+?)\*\*/g, "$1");
+
+function areaTexto(clave, valor, placeholder = "") {
+  const t = document.createElement("textarea");
+  t.rows = 1; t.value = valor ?? ""; t.placeholder = placeholder;
+  t.addEventListener("input", () => {
+    respuestas[clave] = t.value; crecer(t);
+    t.closest(".campo")?.classList.toggle("lleno", !!t.value.trim());
+    marcarCambio();
+  });
+  requestAnimationFrame(() => crecer(t));
+  return t;
+}
+function campo(id, etiqueta, area) {
+  const c = document.createElement("div"); c.className = "campo"; c.dataset.campo = "1";
+  area.id = id;
+  if (etiqueta) { const l = document.createElement("label"); l.htmlFor = id; l.append(etiqueta); c.append(l); }
+  c.append(area);
+  c.classList.toggle("lleno", !!area.value.trim());
+  return c;
+}
+
+function pintar() {
+  const main = $("#formulario"); main.innerHTML = "";
+  const nav = $("#indice"); nav.innerHTML = '<div class="barra"><i id="barra"></i></div>';
+  let tarjeta = null, frec = null, n = 0;
+
+  esquema.forEach((nodo, i) => {
+    if (nodo.tipo !== "frecuencia") frec = null;
+    if (nodo.tipo === "seccion") {
+      n++;
+      tarjeta = document.createElement("section"); tarjeta.className = "tarjeta"; tarjeta.id = "s" + n;
+      const [num, ...resto] = nodo.titulo.split("·");
+      const h = document.createElement("h2"), sp = document.createElement("span");
+      sp.textContent = num.trim(); h.append(sp, resto.join("·").trim());
+      tarjeta.append(h); main.append(tarjeta);
+      const a = document.createElement("a"); a.href = "#s" + n; a.dataset.sec = "s" + n;
+      const t = document.createElement("span"); t.textContent = nodo.titulo;
+      const c = document.createElement("span"); c.className = "cuenta";
+      a.append(t, c); nav.append(a);
+    } else if (nodo.tipo === "texto") {
+      const d = document.createElement("div");
+      const m = nodo.texto.match(/^\*\*(.+?)\*\*\s*(.*)$/);
+      if (m) {
+        d.className = "subtitulo"; d.textContent = m[1];
+        if (m[2]) { const s = document.createElement("small"); s.textContent = " " + quitarNegrita(m[2]); d.append(s); }
+      } else { d.className = "nota"; d.textContent = quitarNegrita(nodo.texto); }
+      tarjeta.append(d);
+    } else if (nodo.tipo === "pregunta") {
+      tarjeta.append(campo("c" + i, etiquetaHTML(nodo.etiqueta), areaTexto(nodo.clave, respuestas[nodo.clave])));
+    } else if (nodo.tipo === "frecuencia") {
+      if (!frec) { frec = document.createElement("div"); frec.className = "frecuencias"; tarjeta.append(frec); }
+      const l = document.createElement("label"); l.htmlFor = "c" + i; l.textContent = nodo.etiqueta;
+      if (nodo.detalle) { const s = document.createElement("small"); s.textContent = nodo.detalle; l.append(s); }
+      const c = campo("c" + i, null, areaTexto(nodo.clave, respuestas[nodo.clave], "Nunca, x veces al mes / semana / día… y qué alimentos"));
+      c.style.margin = 0;
+      frec.append(l, c);
+    } else if (nodo.tipo === "lista") {
+      const et = document.createElement("span"); et.textContent = "Notas";
+      const s = document.createElement("small"); s.textContent = " (una por línea)"; et.append(s);
+      const t = areaTexto(nodo.clave, respuestas[nodo.clave], "Cada línea será una viñeta"); t.style.minHeight = "90px";
+      tarjeta.append(campo("c" + i, et, t));
+    } else if (nodo.tipo === "checklist") {
+      const caja = document.createElement("div");
+      if (!Array.isArray(respuestas[nodo.clave])) respuestas[nodo.clave] = [];
+      const lista = respuestas[nodo.clave];
+      const fila = item => {
+        const f = document.createElement("div"); f.className = "check";
+        const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!item.hecho;
+        const tx = document.createElement("input"); tx.type = "text"; tx.value = item.texto || ""; tx.placeholder = "Algo pendiente de confirmar";
+        tx.classList.toggle("hecho", cb.checked);
+        const x = document.createElement("button"); x.className = "quitar"; x.textContent = "×"; x.title = "Quitar";
+        cb.onchange = () => { item.hecho = cb.checked; tx.classList.toggle("hecho", cb.checked); marcarCambio(); };
+        tx.oninput = () => { item.texto = tx.value; marcarCambio(); };
+        tx.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); nuevo(); } };
+        x.onclick = () => { lista.splice(lista.indexOf(item), 1); f.remove(); marcarCambio(); };
+        f.append(cb, tx, x); caja.append(f); return tx;
+      };
+      const nuevo = () => { const it = { hecho: false, texto: "" }; lista.push(it); fila(it).focus(); };
+      lista.forEach(fila);
+      const b = document.createElement("button"); b.className = "anadir"; b.textContent = "+ Añadir"; b.onclick = nuevo;
+      tarjeta.append(caja, b);
+    }
+  });
+  progreso();
+  vigilarIndice();
+}
+
+function progreso() {
+  let total = 0, llenos = 0;
+  document.querySelectorAll("section.tarjeta").forEach(s => {
+    const campos = [...s.querySelectorAll("[data-campo]")];
+    const ll = campos.filter(c => c.querySelector("textarea")?.value.trim()).length;
+    total += campos.length; llenos += ll;
+    const a = document.querySelector(`nav a[data-sec="${s.id}"]`);
+    if (a) {
+      a.querySelector(".cuenta").textContent = campos.length ? `${ll}/${campos.length}` : "";
+      a.classList.toggle("completa", campos.length > 0 && ll === campos.length);
+    }
+  });
+  const b = $("#barra"); if (b) b.style.width = (total ? 100 * llenos / total : 0) + "%";
+}
+
+function vigilarIndice() {
+  const obs = new IntersectionObserver(es => {
+    const vis = es.filter(e => e.isIntersecting);
+    if (vis.length) document.querySelectorAll("nav a").forEach(a => a.classList.toggle("activa", a.dataset.sec === vis[0].target.id));
+  }, { rootMargin: "-90px 0px -70% 0px" });
+  document.querySelectorAll("section.tarjeta").forEach(s => obs.observe(s));
+}
+
+// ---------------------------------------------------------------- clientes
+function rellenarClientes(nombres, seleccion = "") {
+  const s = $("#cliente"); s.innerHTML = "";
+  s.append(new Option("— Elige —", ""));
+  nombres.forEach(c => s.append(new Option(c, c)));
+  s.append(new Option("+ Cliente nuevo…", "__nuevo__"));
+  s.value = seleccion; s.dataset.prev = seleccion;
+}
+function asegurarOpcion(nombre) {
+  const s = $("#cliente");
+  if (![...s.options].some(o => o.value === nombre)) s.insertBefore(new Option(nombre, nombre), s.lastElementChild);
+  s.value = nombre; s.dataset.prev = nombre;
+}
+
+function abrir(nombre, textoMd, origen) {
+  cliente = nombre;
+  respuestas = respuestasPorDefecto(esquema);
+  if (textoMd) Object.assign(respuestas, leerRespuestas(textoMd, esquema));
+  const b = JSON.parse(localStorage.getItem("borrador:" + nombre) || "null");
+  let recuperado = false;
+  if (b && confirm(`Hay un borrador de ${nombre} sin guardar (${new Date(b.fecha).toLocaleString("es-ES")}). ¿Recuperarlo?`)) {
+    respuestas = b.respuestas; recuperado = true;
+  } else if (b) borrarBorrador();
+  pintar();
+  marcarCambio(recuperado);
+  $("#guardar").disabled = $("#ver").disabled = false;
+  aviso(recuperado ? "Borrador recuperado" : textoMd ? `Cargada la anamnesis de ${nombre}${origen ? " (" + origen + ")" : ""}` : `Anamnesis nueva para ${nombre}`);
+  window.scrollTo({ top: 0 });
+}
+
+$("#cliente").addEventListener("change", async e => {
+  const s = e.target, prev = s.dataset.prev || "";
+  if (cambios && !confirm("Hay cambios sin guardar. ¿Cambiar de cliente igualmente?")) { s.value = prev; return; }
+  let v = s.value;
+  try {
+    if (v === "__nuevo__") {
+      const escrito = prompt("Nombre y apellido del cliente (será el nombre de su carpeta):");
+      if (!escrito) { s.value = prev; return; }
+      v = nombreCarpetaValido(escrito);
+      asegurarOpcion(v);
+    }
+    s.dataset.prev = v;
+    if (!v) return;
+    abrir(v, carpeta ? await leerDeCarpeta(v) : null);
+  } catch (err) { aviso(err.message, true); s.value = prev; s.dataset.prev = prev; }
+});
+
+// «Abrir .md»: sirve en cualquier navegador (también en el móvil).
+$("#abrirMd").onclick = () => $("#archivo").click();
+$("#archivo").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  if (cambios && !confirm("Hay cambios sin guardar. ¿Abrir otro archivo igualmente?")) return;
+  const texto = await f.text();
+  const titulo = texto.match(/^# Anamnesis · (.+)$/m)?.[1];
+  const propuesto = titulo ? titulo.trim().toLowerCase() : "";
+  const escrito = prompt("¿De qué cliente es? (nombre de su carpeta)", propuesto);
+  if (!escrito) return;
+  try { const v = nombreCarpetaValido(escrito); asegurarOpcion(v); abrir(v, texto, f.name); }
+  catch (err) { aviso(err.message, true); }
+};
+
+async function guardar() {
+  if (!cliente) return;
+  const md = generarMd(esquema, respuestas, nombreBonito(cliente));
+  try {
+    if (carpeta && await permiso(carpeta, true)) {
+      await guardarEnCarpeta(cliente, md);
+      aviso(`Guardado en ${carpeta.name}/${cliente}/anamnesis.md`);
+    } else {
+      descargar(md);
+      aviso(`Descargado anamnesis.md: muévelo a personas/${cliente}/`);
+    }
+    borrarBorrador();
+    marcarCambio(false);
+    $("#estado").textContent = "Guardado " + new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  } catch (err) { aviso("No se ha podido guardar: " + err.message, true); }
+}
+$("#guardar").onclick = guardar;
+document.addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); guardar(); } });
+
+$("#ver").onclick = () => { $("#vistaTexto").textContent = generarMd(esquema, respuestas, nombreBonito(cliente)); $("#vista").showModal(); };
+$("#cerrar").onclick = () => $("#vista").close();
+window.addEventListener("beforeunload", e => { if (cambios) { e.preventDefault(); e.returnValue = ""; } });
+
+$("#carpeta").onclick = async () => {
+  try {
+    let h = await carpetaRecordada();
+    if (!(h && await permiso(h, true))) {
+      h = await window.showDirectoryPicker({ id: "personas", mode: "readwrite" });
+      await recordarCarpeta(h);
+    }
+    await usarCarpeta(h);
+  } catch (err) { if (err.name !== "AbortError") aviso(err.message, true); }
+};
+
+// ---------------------------------------------------------------- arranque
+(async () => {
+  try {
+    esquema = leerEsquema(await (await fetch("plantilla_anamnesis.md", { cache: "no-cache" })).text());
+  } catch { aviso("No se ha podido cargar la plantilla", true); return; }
+  rellenarClientes([]);
+  if (CON_CARPETA) {
+    $("#carpeta").hidden = false;
+    $("#ayuda").textContent = "Pulsa «Elegir carpeta personas» y elige la carpeta personas de tu ordenador. Después, elige el cliente: si ya tiene anamnesis, se cargan sus respuestas, y al guardar se escribe en su carpeta.";
+    const h = await carpetaRecordada();
+    if (h && await permiso(h, false)) await usarCarpeta(h);
+    else if (h) $("#carpeta").textContent = "Abrir carpeta " + h.name;
+  } else {
+    $("#ayuda").textContent = "En este navegador no se puede escribir en carpetas: elige «Cliente nuevo…» o «Abrir .md» para cargar uno, y al guardar se descargará el anamnesis.md para que lo muevas a la carpeta del cliente.";
+  }
+})();
