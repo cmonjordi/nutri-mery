@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anamnesis · Eya Sales</title>
+<style>
+  @font-face { font-family: "Fraunces"; src: url(/fuentes/fraunces.woff2) format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Fraunces"; src: url(/fuentes/fraunces-italic.woff2) format("woff2"); font-weight: 100 900; font-style: italic; }
+  @font-face { font-family: "DM Sans"; src: url(/fuentes/dm-sans.woff2) format("woff2"); font-weight: 100 1000; }
+  :root {
+    --bosque: #1E3A34; --arena: #F3EDE3; --papel: #FCFAF6; --terracota: #C8664A;
+    --mostaza: #E2A93B; --salvia: #8FA89B; --tinta: #22302C; --linea: #E4DccF;
+    --suave: #5E6B66;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+  body { margin: 0; background: var(--arena); color: var(--tinta); font: 15px/1.5 "DM Sans", system-ui, sans-serif; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+
+  header {
+    position: sticky; top: 0; z-index: 10; background: var(--bosque); color: var(--papel);
+    display: flex; align-items: center; gap: 16px; padding: 12px 24px; flex-wrap: wrap;
+  }
+  header h1 { font: 500 22px/1 "Fraunces", serif; margin: 0; letter-spacing: .01em; }
+  header h1 em { font-style: italic; color: var(--mostaza); font-weight: 400; }
+  .cliente { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .cliente label { font-size: 13px; opacity: .8; }
+  select {
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); color: var(--papel);
+    border-radius: 999px; padding: 7px 14px; min-width: 200px;
+  }
+  select option { color: var(--tinta); }
+  .btn {
+    border: 0; border-radius: 999px; padding: 8px 18px; cursor: pointer; font-weight: 600;
+    background: var(--papel); color: var(--bosque);
+  }
+  .btn.principal { background: var(--terracota); color: #fff; }
+  .btn.claro { background: transparent; color: var(--papel); border: 1px solid rgba(255,255,255,.35); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .estado { font-size: 13px; opacity: .85; min-width: 120px; text-align: right; }
+
+  .marco { display: grid; grid-template-columns: 250px 1fr; gap: 28px; max-width: 1180px; margin: 0 auto; padding: 28px 24px 120px; }
+  nav { position: sticky; top: 84px; align-self: start; }
+  nav a {
+    display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 10px;
+    color: var(--tinta); text-decoration: none; font-size: 14px;
+  }
+  nav a:hover, nav a.activa { background: var(--papel); }
+  nav a .cuenta { color: var(--suave); font-size: 12px; white-space: nowrap; }
+  nav a.completa .cuenta { color: var(--bosque); font-weight: 600; }
+  .barra { height: 6px; background: var(--linea); border-radius: 99px; margin: 4px 12px 18px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: var(--salvia); width: 0; transition: width .3s; }
+
+  .vacio { background: var(--papel); border-radius: 18px; padding: 48px; text-align: center; color: var(--suave); }
+  .vacio h2 { font: 500 26px "Fraunces", serif; color: var(--bosque); margin: 0 0 8px; }
+
+  section.tarjeta { background: var(--papel); border-radius: 18px; padding: 26px 30px 12px; margin-bottom: 22px; box-shadow: 0 1px 0 var(--linea); }
+  section.tarjeta > h2 { font: 500 24px/1.2 "Fraunces", serif; color: var(--bosque); margin: 0 0 18px; }
+  section.tarjeta > h2 span { color: var(--terracota); font-style: italic; margin-right: 6px; }
+  .campo { margin-bottom: 18px; }
+  .campo > label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .campo > label small { font-weight: 400; color: var(--suave); }
+  textarea, input[type=text] {
+    width: 100%; border: 1px solid var(--linea); background: #fff; border-radius: 10px;
+    padding: 9px 12px; resize: none; overflow: hidden; min-height: 40px; line-height: 1.45;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea:focus, input[type=text]:focus { outline: none; border-color: var(--salvia); box-shadow: 0 0 0 3px rgba(143,168,155,.25); }
+  .campo.lleno > label::before { content: "●"; color: var(--salvia); margin-right: 6px; font-size: 10px; vertical-align: 2px; }
+  .nota { color: var(--suave); font-size: 14px; border-left: 3px solid var(--mostaza); padding: 2px 0 2px 12px; margin: 4px 0 16px; }
+  .subtitulo { font-weight: 600; margin: 8px 0 10px; }
+  .subtitulo small { font-weight: 400; color: var(--suave); }
+  .frecuencias { display: grid; grid-template-columns: minmax(160px, 30%) 1fr; gap: 8px 14px; margin-bottom: 20px; align-items: start; }
+  .frecuencias label { font-weight: 600; font-size: 14px; padding-top: 9px; }
+  .frecuencias label small { display: block; font-weight: 400; color: var(--suave); font-size: 12px; line-height: 1.35; }
+  .check { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .check input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--bosque); flex: none; }
+  .check input[type=text].hecho { text-decoration: line-through; color: var(--suave); }
+  .check .quitar { border: 0; background: none; color: var(--suave); cursor: pointer; font-size: 18px; padding: 0 4px; }
+  .anadir { border: 1px dashed var(--salvia); background: none; color: var(--bosque); border-radius: 999px; padding: 6px 14px; cursor: pointer; margin: 4px 0 18px; }
+
+  dialog { border: 0; border-radius: 18px; padding: 0; width: min(820px, 92vw); max-height: 86vh; background: var(--papel); }
+  dialog::backdrop { background: rgba(30,58,52,.45); }
+  dialog .cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--bosque); color: var(--papel); }
+  dialog pre { margin: 0; padding: 20px; overflow: auto; max-height: calc(86vh - 60px); font: 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+
+  .aviso { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--bosque); color: var(--papel); padding: 12px 20px; border-radius: 12px; transition: transform .25s; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+  .aviso.ver { transform: translateX(-50%) translateY(0); }
+  .aviso.error { background: var(--terracota); }
+
+  @media (max-width: 860px) {
+    .marco { grid-template-columns: 1fr; }
+    nav { display: none; }
+    .frecuencias { grid-template-columns: 1fr; }
+    .frecuencias label { padding-top: 4px; }
+    .cliente { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Anamnesis <em>· Eya Sales</em></h1>
+  <div class="cliente">
+    <label for="cliente">Cliente</label>
+    <select id="cliente"></select>
+    <button class="btn claro" id="ver" disabled>Ver .md</button>
+    <button class="btn principal" id="guardar" disabled>Guardar</button>
+  </div>
+  <span class="estado" id="estado"></span>
+</header>
+
+<div class="marco">
+  <nav id="indice"></nav>
+  <main id="formulario">
+    <div class="vacio">
+      <h2>Elige un cliente</h2>
+      <p>Arriba, en «Cliente». Si ya tiene anamnesis, se cargan sus respuestas. Para uno nuevo, elige «Cliente nuevo…».</p>
+    </div>
+  </main>
+</div>
+
+<dialog id="vista">
+  <div class="cab"><strong>anamnesis.md</strong><button class="btn" id="cerrar">Cerrar</button></div>
+  <pre id="vistaTexto"></pre>
+</dialog>
+<div class="aviso" id="aviso"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let esquema = [], cliente = "", respuestas = {}, cambios = false;
+
+const api = async (url, cuerpo) => {
+  const r = await fetch(url, cuerpo ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) } : {});
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "Error");
+  return d;
+};
+
+function aviso(texto, error = false) {
+  const a = $("#aviso"); a.textContent = texto; a.className = "aviso ver" + (error ? " error" : "");
+  clearTimeout(a._t); a._t = setTimeout(() => a.className = "aviso" + (error ? " error" : ""), 3200);
+}
+function marcarCambio(v = true) {
+  cambios = v;
+  $("#estado").textContent = v ? "Cambios sin guardar" : "";
+  progreso();
+}
+function crecer(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+
+// Separa «Pregunta (explicación)» para que la explicación salga en gris.
+function partir(etiqueta) {
+  const m = etiqueta.match(/^(.*?)\s*(\(.*\))\s*$/);
+  return m && m[1] ? [m[1], m[2]] : [etiqueta, ""];
+}
+function etiquetaHTML(et) {
+  const [a, b] = partir(et);
+  const e = document.createElement("span");
+  e.textContent = a;
+  if (b) { const s = document.createElement("small"); s.textContent = " " + b; e.append(s); }
+  return e;
+}
+function quitarNegrita(t) { return t.replace(/\*\*(.+?)\*\*/g, "$1"); }
+
+function areaTexto(clave, valor, placeholder = "") {
+  const t = document.createElement("textarea");
+  t.rows = 1; t.value = valor ?? ""; t.placeholder = placeholder; t.dataset.clave = clave;
+  t.addEventListener("input", () => { respuestas[clave] = t.value; crecer(t); t.closest(".campo")?.classList.toggle("lleno", !!t.value.trim()); marcarCambio(); });
+  requestAnimationFrame(() => crecer(t));
+  return t;
+}
+
+function pintar() {
+  const main = $("#formulario"); main.innerHTML = "";
+  const nav = $("#indice"); nav.innerHTML = '<div class="barra"><i id="barra"></i></div>';
+  let tarjeta = null, frec = null, n = 0;
+
+  esquema.forEach((nodo, i) => {
+    if (nodo.tipo !== "frecuencia") frec = null;
+    if (nodo.tipo === "seccion") {
+      n++;
+      tarjeta = document.createElement("section"); tarjeta.className = "tarjeta"; tarjeta.id = "s" + n;
+      const [num, ...resto] = nodo.titulo.split("·");
+      const h = document.createElement("h2");
+      const sp = document.createElement("span"); sp.textContent = num.trim();
+      h.append(sp, resto.join("·").trim());
+      tarjeta.append(h); main.append(tarjeta);
+      const a = document.createElement("a"); a.href = "#s" + n; a.dataset.sec = "s" + n;
+      const t = document.createElement("span"); t.textContent = nodo.titulo;
+      const c = document.createElement("span"); c.className = "cuenta";
+      a.append(t, c); nav.append(a);
+      return;
+    }
+    if (nodo.tipo === "texto") {
+      const d = document.createElement("div");
+      if (nodo.texto.startsWith("**")) {
+        d.className = "subtitulo";
+        const m = nodo.texto.match(/^\*\*(.+?)\*\*\s*(.*)$/);
+        d.textContent = m[1];
+        if (m[2]) { const s = document.createElement("small"); s.textContent = " " + quitarNegrita(m[2]); d.append(s); }
+      } else { d.className = "nota"; d.textContent = quitarNegrita(nodo.texto); }
+      tarjeta.append(d); return;
+    }
+    if (nodo.tipo === "pregunta") {
+      const c = document.createElement("div"); c.className = "campo"; c.dataset.campo = "1";
+      const id = "c" + i;
+      const l = document.createElement("label"); l.htmlFor = id; l.append(etiquetaHTML(nodo.etiqueta));
+      const t = areaTexto(nodo.clave, respuestas[nodo.clave]); t.id = id;
+      c.classList.toggle("lleno", !!t.value.trim());
+      c.append(l, t); tarjeta.append(c); return;
+    }
+    if (nodo.tipo === "frecuencia") {
+      if (!frec) { frec = document.createElement("div"); frec.className = "frecuencias"; tarjeta.append(frec); }
+      const l = document.createElement("label"); l.htmlFor = "c" + i; l.textContent = nodo.etiqueta;
+      if (nodo.detalle) { const s = document.createElement("small"); s.textContent = nodo.detalle; l.append(s); }
+      const c = document.createElement("div"); c.className = "campo"; c.dataset.campo = "1"; c.style.margin = 0;
+      const t = areaTexto(nodo.clave, respuestas[nodo.clave], "Nunca, x veces al mes / semana / día… y qué alimentos"); t.id = "c" + i;
+      c.classList.toggle("lleno", !!t.value.trim());
+      c.append(t); frec.append(l, c); return;
+    }
+    if (nodo.tipo === "lista") {
+      const c = document.createElement("div"); c.className = "campo"; c.dataset.campo = "1";
+      const l = document.createElement("label"); l.htmlFor = "c" + i; l.textContent = "Notas";
+      const s = document.createElement("small"); s.textContent = " (una por línea)"; l.append(s);
+      const t = areaTexto(nodo.clave, respuestas[nodo.clave], "Cada línea será una viñeta"); t.id = "c" + i; t.style.minHeight = "90px";
+      c.classList.toggle("lleno", !!t.value.trim());
+      c.append(l, t); tarjeta.append(c); return;
+    }
+    if (nodo.tipo === "checklist") {
+      const caja = document.createElement("div");
+      if (!Array.isArray(respuestas[nodo.clave])) respuestas[nodo.clave] = [];
+      const lista = respuestas[nodo.clave];
+      const fila = (item) => {
+        const f = document.createElement("div"); f.className = "check";
+        const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!item.hecho;
+        const tx = document.createElement("input"); tx.type = "text"; tx.value = item.texto || ""; tx.placeholder = "Algo pendiente de confirmar";
+        tx.classList.toggle("hecho", cb.checked);
+        const x = document.createElement("button"); x.className = "quitar"; x.textContent = "×"; x.title = "Quitar";
+        cb.onchange = () => { item.hecho = cb.checked; tx.classList.toggle("hecho", cb.checked); marcarCambio(); };
+        tx.oninput = () => { item.texto = tx.value; marcarCambio(); };
+        tx.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); nuevo(); } };
+        x.onclick = () => { lista.splice(lista.indexOf(item), 1); f.remove(); marcarCambio(); };
+        f.append(cb, tx, x); caja.append(f); return tx;
+      };
+      const nuevo = () => { const it = { hecho: false, texto: "" }; lista.push(it); fila(it).focus(); };
+      lista.forEach(fila);
+      const b = document.createElement("button"); b.className = "anadir"; b.textContent = "+ Añadir"; b.onclick = nuevo;
+      tarjeta.append(caja, b);
+    }
+  });
+  progreso();
+  vigilarIndice();
+}
+
+function progreso() {
+  let total = 0, llenos = 0;
+  document.querySelectorAll("section.tarjeta").forEach(s => {
+    const campos = [...s.querySelectorAll("[data-campo]")];
+    const ll = campos.filter(c => c.querySelector("textarea")?.value.trim()).length;
+    total += campos.length; llenos += ll;
+    const a = document.querySelector(`nav a[data-sec="${s.id}"]`);
+    if (a) {
+      a.querySelector(".cuenta").textContent = campos.length ? `${ll}/${campos.length}` : "";
+      a.classList.toggle("completa", campos.length > 0 && ll === campos.length);
+    }
+  });
+  const b = $("#barra"); if (b) b.style.width = (total ? 100 * llenos / total : 0) + "%";
+}
+
+function vigilarIndice() {
+  const obs = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) document.querySelectorAll("nav a").forEach(a => a.classList.toggle("activa", a.dataset.sec === e.target.id));
+  }), { rootMargin: "-90px 0px -60% 0px" });
+  document.querySelectorAll("section.tarjeta").forEach(s => obs.observe(s));
+}
+
+async function cargarClientes(seleccion = "") {
+  const lista = await api("/api/clientes");
+  const s = $("#cliente"); s.innerHTML = "";
+  s.append(new Option("— Elige —", ""));
+  lista.forEach(c => s.append(new Option(c, c)));
+  s.append(new Option("+ Cliente nuevo…", "__nuevo__"));
+  s.value = seleccion; s.dataset.prev = seleccion;
+}
+
+async function abrir(nombre) {
+  const d = await api("/api/anamnesis?cliente=" + encodeURIComponent(nombre));
+  cliente = nombre;
+  respuestas = {};
+  // Lo que viene por defecto en la plantilla (p. ej. «HSN») se usa si no hay anamnesis.
+  esquema.forEach(n => { if (n.clave && n.defecto !== undefined) respuestas[n.clave] = structuredClone(n.defecto); });
+  if (d.existe) Object.assign(respuestas, d.respuestas);
+  pintar();
+  marcarCambio(false);
+  $("#guardar").disabled = $("#ver").disabled = false;
+  aviso(d.existe ? `Cargada la anamnesis de ${nombre}` : `Anamnesis nueva para ${nombre}`);
+  window.scrollTo({ top: 0 });
+}
+
+$("#cliente").addEventListener("change", async e => {
+  const s = e.target, prev = s.dataset.prev || "";
+  if (cambios && !confirm("Hay cambios sin guardar. ¿Cambiar de cliente igualmente?")) { s.value = prev; return; }
+  let v = s.value;
+  if (v === "__nuevo__") {
+    v = (prompt("Nombre y apellido del cliente (será el nombre de su carpeta):") || "").trim().toLowerCase();
+    if (!v) { s.value = prev; return; }
+    if ([...s.options].some(o => o.value === v)) { s.value = v; }
+    else { s.insertBefore(new Option(v, v), s.lastElementChild); s.value = v; }
+  }
+  s.dataset.prev = v;
+  if (v) try { await abrir(v); } catch (err) { aviso(err.message, true); s.value = prev; s.dataset.prev = prev; }
+});
+
+async function guardar() {
+  if (!cliente) return;
+  try {
+    const d = await api("/api/guardar", { cliente, respuestas });
+    marcarCambio(false);
+    $("#estado").textContent = "Guardado " + new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    aviso("Guardado en " + d.ruta);
+  } catch (err) { aviso("No se ha podido guardar: " + err.message, true); }
+}
+$("#guardar").onclick = guardar;
+document.addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); guardar(); } });
+
+$("#ver").onclick = async () => {
+  try { const d = await api("/api/vista", { cliente, respuestas }); $("#vistaTexto").textContent = d.md; $("#vista").showModal(); }
+  catch (err) { aviso(err.message, true); }
+};
+$("#cerrar").onclick = () => $("#vista").close();
+window.addEventListener("beforeunload", e => { if (cambios) { e.preventDefault(); e.returnValue = ""; } });
+
+(async () => {
+  esquema = await api("/api/esquema");
+  await cargarClientes();
+})();
+</script>
+</body>
+</html>

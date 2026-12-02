@@ -28,7 +28,7 @@ El trabajo se hace con [Claude Code](https://claude.com/claude-code): `CLAUDE.md
 
 ## Uso
 
-1. Crea la carpeta del cliente en `personas/nombre apellido/` y rellena su anamnesis a partir de `plantilla_anamnesis.md`.
+1. Crea la carpeta del cliente en `personas/nombre apellido/` y rellena su anamnesis a partir de `plantilla_anamnesis.md`. Para hacerlo como un formulario, ejecuta `python3 _generador/anamnesis_web.py`: se abre en el navegador, carga las preguntas de la plantilla y, al guardar, escribe `personas/<cliente>/anamnesis.md` (todo en local, nada sale del ordenador).
 2. Copia `plantilla_plan.md` a `personas/nombre apellido/plan_fase1.md` y escribe el plan. Los títulos `##` y los formatos de línea deben mantenerse; los títulos `###` salen tal cual en el PDF.
 3. Genera el PDF:
    ```bash
