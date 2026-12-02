@@ -1,6 +1,6 @@
 # Web de anamnesis
 
-Formulario para rellenar la anamnesis de un cliente. Es una web estática, sin servidor: lo que se escribe no sale del navegador.
+Formulario para rellenar la anamnesis de un cliente: **https://nutri-mery.vercel.app**. Es una web estática, sin servidor: lo que se escribe no sale del navegador.
 
 - **Preguntas:** se leen de `plantilla_anamnesis.md` cada vez que se abre la web. Si cambias la plantilla y haces `push`, la web cambia sola.
 - **Guardar en Chrome o Edge (ordenador):** «Elegir carpeta personas» una vez; la web lee y escribe `personas/<cliente>/anamnesis.md` y deja la versión anterior en `.anamnesis_anterior.md`. El permiso se recuerda; al volver, basta con pulsar «Abrir carpeta personas».
@@ -28,6 +28,8 @@ python3 _generador/anamnesis_web.py
 Sirve la misma web en http://127.0.0.1:8765 (sin build). Para probar exactamente lo que sube a Vercel: `sh web/build.sh && python3 -m http.server -d public`.
 
 ## Vercel
+
+Ya está desplegada (proyecto `nutri-mery`, conectado a GitHub). Para montarla desde cero:
 
 1. En vercel.com → **Add New… → Project** → importa el repositorio `nutri-mery` de GitHub.
 2. No cambies nada: `vercel.json` ya indica la instalación (`npm ci --prefix _generador`, para las fuentes), el build (`sh web/build.sh`) y la carpeta de salida (`public/`). Framework: **Other**.
