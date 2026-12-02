@@ -69,6 +69,14 @@
   }
   textarea:focus, input[type=text]:focus { outline: none; border-color: var(--salvia); box-shadow: 0 0 0 3px rgba(143,168,155,.25); }
   .campo.lleno > label::before { content: "●"; color: var(--salvia); margin-right: 6px; font-size: 10px; vertical-align: 2px; }
+  textarea::placeholder, input::placeholder { color: #9AA39F; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .chip {
+    border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); border-radius: 999px;
+    padding: 3px 11px; font-size: 13px; cursor: pointer; line-height: 1.4; transition: background .12s, border-color .12s;
+  }
+  .chip:hover { border-color: var(--salvia); }
+  .chip.on { background: var(--bosque); border-color: var(--bosque); color: var(--papel); }
   .nota { color: var(--suave); font-size: 14px; border-left: 3px solid var(--mostaza); padding: 2px 0 2px 12px; margin: 4px 0 16px; }
   .subtitulo { font-weight: 600; margin: 8px 0 10px; }
   .subtitulo small { font-weight: 400; color: var(--suave); }

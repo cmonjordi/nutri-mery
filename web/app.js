@@ -108,6 +108,39 @@ function areaTexto(clave, valor, placeholder = "") {
   requestAnimationFrame(() => crecer(t));
   return t;
 }
+// Opciones rápidas: cada chip se añade al texto (separado por « · ») y, si ya está, se quita.
+const SEP = " · ";
+const trozos = v => String(v || "").split(/\s*·\s*/).map(x => x.trim()).filter(Boolean);
+const igual = (a, b) => a.localeCompare(b, "es", { sensitivity: "base" }) === 0;
+function alternarOpcion(valor, opcion) {
+  const t = trozos(valor);
+  const i = t.findIndex(x => igual(x, opcion));
+  if (i >= 0) t.splice(i, 1); else t.push(opcion);
+  return t.join(SEP);
+}
+function escribirEn(t, valor) {
+  t.value = valor;
+  t.dispatchEvent(new Event("input", { bubbles: true }));
+}
+function chips(opciones, t) {
+  const fila = document.createElement("div"); fila.className = "chips";
+  const marcar = () => {
+    const t0 = trozos(t.value);
+    fila.querySelectorAll("button").forEach(b => b.classList.toggle("on", t0.some(x => igual(x, b.textContent))));
+  };
+  for (const o of opciones) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = o;
+    b.tabIndex = -1;
+    b.onmousedown = e => e.preventDefault(); // que el foco siga en el cuadro de texto
+    b.onclick = () => { escribirEn(t, alternarOpcion(t.value, o)); t.focus(); };
+    fila.append(b);
+  }
+  t.addEventListener("input", marcar);
+  marcar();
+  return fila;
+}
+const opcionesDe = nodo => (nodo.meta?.opciones || "").split("|").map(x => x.trim()).filter(Boolean);
+
 function campo(id, etiqueta, area) {
   const c = document.createElement("div"); c.className = "campo"; c.dataset.campo = "1";
   area.id = id;
@@ -144,7 +177,11 @@ function pintar() {
       } else { d.className = "nota"; d.textContent = quitarNegrita(nodo.texto); }
       tarjeta.append(d);
     } else if (nodo.tipo === "pregunta") {
-      tarjeta.append(campo("c" + i, etiquetaHTML(nodo.etiqueta), areaTexto(nodo.clave, respuestas[nodo.clave])));
+      const t = areaTexto(nodo.clave, respuestas[nodo.clave], nodo.meta?.ayuda || "");
+      const c = campo("c" + i, etiquetaHTML(nodo.etiqueta), t);
+      const ops = opcionesDe(nodo);
+      if (ops.length) c.append(chips(ops, t));
+      tarjeta.append(c);
     } else if (nodo.tipo === "frecuencia") {
       if (!frec) { frec = document.createElement("div"); frec.className = "frecuencias"; tarjeta.append(frec); }
       const l = document.createElement("label"); l.htmlFor = "c" + i; l.textContent = nodo.etiqueta;

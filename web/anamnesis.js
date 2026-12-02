@@ -5,9 +5,13 @@ const RE_Q = /^\*\*(.+?)\*\*\s*$/;              // **Pregunta**
 const RE_PARA_BOLD = /^\*\*(.+?)\*\*\s+\S/;       // **Título** (explicación)
 const RE_FREQ = /^- \*\*(.+?)\*\*(.*?):\s*(.*)$/; // - **Grupo** (ej.): respuesta
 const RE_CHECK = /^- \[( |x|X)\]\s?(.*)$/;
+// Metadatos de la plantilla para la web: <!-- opciones: A | B -->, <!-- ayuda: … -->, <!-- tipo: … -->…
+// Van debajo de la pregunta (o del título de sección) y nunca salen en el .md del cliente.
+const RE_META = /^\s*<!--\s*([\w-]+)\s*:\s*(.*?)\s*-->\s*$/;
+const RE_COMENTARIO = /^\s*<!--.*-->\s*$/;
 
 const esEstructura = l =>
-  l.startsWith("## ") || RE_Q.test(l) || RE_FREQ.test(l) || l.startsWith("- ") || RE_PARA_BOLD.test(l);
+  RE_COMENTARIO.test(l) || l.startsWith("## ") || RE_Q.test(l) || RE_FREQ.test(l) || l.startsWith("- ") || RE_PARA_BOLD.test(l);
 
 /** Convierte el texto de la plantilla en la lista de nodos del formulario. */
 export function esquema(plantilla) {
@@ -21,19 +25,36 @@ export function esquema(plantilla) {
   // Lo que hay antes del primer ## (título e instrucciones) no va al formulario.
   while (i < lineas.length && !lineas[i].startsWith("## ")) i++;
 
+  const meta = (n, l) => {
+    const m = l.match(RE_META);
+    if (!m || !n) return;
+    n.meta ??= {};
+    const k = m[1].toLowerCase();
+    n.meta[k] = k === "antes" && n.meta[k] ? [].concat(n.meta[k], m[2]) : m[2];
+  };
+
   while (i < lineas.length) {
     const l = lineas[i];
     let m;
-    if (l.startsWith("## ")) {
+    if (RE_COMENTARIO.test(l)) {
+      // Un metadato se aplica al último nodo (pregunta, frecuencia, sección, texto o lista).
+      meta(nodos[nodos.length - 1], l);
+      i++;
+    } else if (l.startsWith("## ")) {
       seccion = l.slice(3).trim();
       nodos.push({ tipo: "seccion", titulo: seccion });
       i++;
     } else if ((m = l.match(RE_Q))) {
       const etiqueta = m[1].trim();
+      const n = { tipo: "pregunta", clave: clave("q:" + etiqueta), etiqueta };
       i++;
       const resp = [];
-      while (i < lineas.length && !esEstructura(lineas[i])) resp.push(lineas[i++]);
-      nodos.push({ tipo: "pregunta", clave: clave("q:" + etiqueta), etiqueta, defecto: resp.join("\n").trim() });
+      while (i < lineas.length && (RE_COMENTARIO.test(lineas[i]) || !esEstructura(lineas[i]))) {
+        if (RE_COMENTARIO.test(lineas[i])) meta(n, lineas[i++]);
+        else resp.push(lineas[i++]);
+      }
+      n.defecto = resp.join("\n").trim();
+      nodos.push(n);
     } else if ((m = l.match(RE_FREQ))) {
       nodos.push({ tipo: "frecuencia", clave: clave("f:" + m[1].trim()), etiqueta: m[1].trim(),
                    detalle: m[2].trim(), defecto: m[3].trim() });
@@ -66,7 +87,11 @@ export function leerRespuestas(texto, nodos) {
   const textos = new Set();
   let sec = null;
   for (const n of nodos) {
-    if (n.tipo === "pregunta" && !n.clave.includes("#")) preguntas[n.etiqueta] = n.clave;
+    if (n.tipo === "pregunta" && !n.clave.includes("#")) {
+      preguntas[n.etiqueta] = n.clave;
+      // <!-- antes: … -->: etiqueta antigua, para leer anamnesis escritas con una plantilla anterior.
+      for (const a of [].concat(n.meta?.antes ?? [])) preguntas[a] ??= n.clave;
+    }
     else if (n.tipo === "frecuencia") frecs[n.etiqueta] = n.clave;
     else if (n.tipo === "texto") textos.add(n.texto);
     else if (n.tipo === "seccion") sec = n.titulo;
@@ -90,7 +115,7 @@ export function leerRespuestas(texto, nodos) {
 
   for (const l of texto.replace(/\r/g, "").split("\n")) {
     let m;
-    if (l.startsWith("# ")) continue;
+    if (l.startsWith("# ") || RE_COMENTARIO.test(l)) continue;
     if (l.startsWith("## ")) {
       cerrar();
       const t = l.slice(3).trim();
