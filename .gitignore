@@ -1,0 +1,15 @@
+# Dependencias (se reinstalan con npm i en _generador/)
+node_modules/
+
+# macOS
+.DS_Store
+
+# HTML intermedio del generador (se regenera)
+personas/*/*.html
+
+# Python
+__pycache__/
+
+# Datos de clientes (anamnesis, ISAK, planes, PDF, notas). NUNCA se suben.
+personas/
+*.pdf
