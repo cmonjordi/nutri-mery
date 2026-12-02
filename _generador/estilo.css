@@ -227,3 +227,30 @@ h2{font-size:25pt;line-height:1.1;margin-top:2mm}
 .p-seg .sub-h{margin:4mm 0 2mm}
 .p-seg .rev{gap:2mm}.p-seg .rev div{font-size:8.6pt;padding-bottom:2mm}
 .p-seg .end{padding:5mm 7mm;margin-top:4mm}.p-seg .end-q{font-size:14pt}
+
+/* Formato del doc exportado (también A4): negritas dentro de una regla, bloques con nota */
+.rule span b{display:inline;font-size:inherit}
+.blk small{display:block;font-size:8pt;line-height:1.3;color:#C9D3CE}
+.a4 .blocks{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+.a4 .mh-t b{white-space:nowrap}
+
+/* A4: páginas que llegan al pie, compactadas por pasos (lo activa el script del final) */
+.a4 .fit1 .rc{padding-top:3mm;padding-bottom:3mm;margin-bottom:2.5mm}
+.a4 .fit1 .rc-mac{margin-bottom:1.5mm}
+.a4 .fit1 .rc-ing li{padding:.25mm 0}
+.a4 .fit1 .rc-st li{margin-bottom:.5mm}
+.a4 .fit1 .tip{padding:1.3mm 2.2mm;margin-top:1.2mm;line-height:1.28}
+.a4 .fit1 .tip + .tip{margin-top:1mm}
+.a4 .fit1 .sl{break-inside:auto;margin-bottom:2mm}
+.a4 .fit1 .sl li{padding:.2mm 0}
+.a4 .fit1 .note{padding:2mm 3mm}
+.a4 .fit1 .rules{gap:2.5mm}
+.a4 .fit1 .blocks{margin-bottom:4mm}
+.a4 .fit2 .rc-ing li em{grid-column:auto;display:inline;margin:0 0 0 1.5mm}
+.a4 .fit2 .rc-ing li{display:block}
+.a4 .fit2 .rc-ing li b{float:right;margin-left:2mm}
+.a4 .fit2 .rc-ing li{display:flow-root}
+.a4 .fit2 .hd{margin-bottom:3mm}
+.a4 .fit2 .body{margin-bottom:2.5mm}
+.a4 .fit3 .rc-ing li,.a4 .fit3 .rc-st ol,.a4 .fit3 .tip{font-size:8pt;line-height:1.25}
+.a4 .fit3 .sl li,.a4 .fit3 .sl li b{font-size:8pt}

@@ -555,13 +555,29 @@ document.fonts.ready.then(function(){
   b.style.width = old;
 });
 </script>'''
+# En A4 las páginas tienen alto fijo: si el contenido de una página llega al pie, se compacta
+# esa página por pasos (fit1: menos aire; fit2: medidas caseras en línea; fit3: letra a 8 pt).
+FIT_JS_A4 = '''<script>
+document.fonts.ready.then(function(){
+  document.querySelectorAll(".page").forEach(function(p){
+    var f = p.querySelector(".foot"); if (!f) return;
+    function over(){
+      var lim = f.getBoundingClientRect().top - 6, m = 0;
+      p.querySelectorAll(".rc, .sl, .note, .rule, .blk, .sp, .tk, .end, .ph, .ex, table, .sday, .tl, .weekm, .week, .shop li").forEach(function(e){
+        m = Math.max(m, e.getBoundingClientRect().bottom); });
+      return m > lim;
+    }
+    ["fit1","fit2","fit3"].some(function(k){ if (!over()) return true; p.classList.add(k); return false; });
+  });
+});
+</script>'''
 html = f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Plan nutricional · {CLIENT}</title>
 <style>
 @font-face{{font-family:"Fraunces";src:url(data:font/woff2;base64,{FR}) format("woff2");font-weight:100 900;}}
 @font-face{{font-family:"Fraunces";font-style:italic;src:url(data:font/woff2;base64,{FRI}) format("woff2");font-weight:100 900;}}
 @font-face{{font-family:"DM Sans";src:url(data:font/woff2;base64,{DM}) format("woff2");font-weight:100 1000;}}
 {CSS}
-</style></head><body>{"".join(pages)}{FIT_JS if MOVIL else ""}</body></html>'''
+</style></head><body class="{"movil" if MOVIL else "a4"}">{"".join(pages)}{FIT_JS if MOVIL else FIT_JS_A4}</body></html>'''
 def find_browser():
     cands = [ARGS.chrome, os.environ.get("CHROME"),
              "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
