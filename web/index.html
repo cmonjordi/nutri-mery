@@ -59,8 +59,24 @@
   section.tarjeta { background: var(--papel); border-radius: 18px; padding: 26px 30px 12px; margin-bottom: 22px; box-shadow: 0 1px 0 var(--linea); }
   section.tarjeta > h2 { font: 500 24px/1.2 "Fraunces", serif; color: var(--bosque); margin: 0 0 18px; }
   section.tarjeta > h2 span { color: var(--terracota); font-style: italic; margin-right: 6px; }
-  .campo { margin-bottom: 18px; }
-  .campo > label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .campo { position: relative; margin: 0 -14px 10px; padding: 8px 14px 10px; border-radius: 14px; transition: background .15s, opacity .15s; }
+  .campo > label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; padding-right: 120px; transition: font-size .15s; }
+  .campo.lleno:not(:focus-within) { opacity: .6; }
+  .campo:focus-within { background: var(--arena); box-shadow: inset 3px 0 0 var(--mostaza); opacity: 1; }
+  .campo:focus-within > label { font-size: 16.5px; color: var(--bosque); }
+  .campo:focus-within textarea { font-size: 16px; }
+  .rapidos { position: absolute; top: 7px; right: 14px; display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
+  .campo:hover .rapidos, .campo:focus-within .rapidos { opacity: 1; }
+  .rapidos button { border: 0; background: none; color: var(--suave); font-size: 12px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+  .rapidos button:hover { background: var(--papel); color: var(--terracota); }
+  .frecuencias .campo { margin: 0; padding: 4px 8px 6px; }
+  .frecuencias .campo .rapidos { display: none; }
+  .oculta { display: none !important; }
+  .filtros { display: grid; gap: 6px; margin: 0 12px 14px; font-size: 13px; }
+  .filtros input[type=search] { border: 1px solid var(--linea); background: #fff; border-radius: 999px; padding: 6px 12px; }
+  .filtros input[type=search]:focus { outline: none; border-color: var(--salvia); }
+  .filtros label { display: flex; gap: 6px; align-items: center; color: var(--suave); cursor: pointer; }
+  .filtros input[type=checkbox] { accent-color: var(--bosque); }
   .campo > label small { font-weight: 400; color: var(--suave); }
   textarea, input[type=text] {
     width: 100%; border: 1px solid var(--linea); background: #fff; border-radius: 10px;

@@ -122,7 +122,7 @@ function escribirEn(t, valor) {
   t.value = valor;
   t.dispatchEvent(new Event("input", { bubbles: true }));
 }
-function chips(opciones, t) {
+function chips(opciones, t, unica = false) {
   const fila = document.createElement("div"); fila.className = "chips";
   const marcar = () => {
     const t0 = trozos(t.value);
@@ -132,7 +132,7 @@ function chips(opciones, t) {
     const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = o;
     b.tabIndex = -1;
     b.onmousedown = e => e.preventDefault(); // que el foco siga en el cuadro de texto
-    b.onclick = () => { escribirEn(t, alternarOpcion(t.value, o)); t.focus(); };
+    b.onclick = () => { escribirEn(t, unica ? (igual(t.value.trim(), o) ? "" : o) : alternarOpcion(t.value, o)); t.focus(); };
     fila.append(b);
   }
   t.addEventListener("input", marcar);
@@ -255,9 +255,67 @@ function campo(id, etiqueta, area) {
   return c;
 }
 
+// «No» / «No aplica» de un clic (si ya está escrito, lo quita).
+function botonesNo(t) {
+  const d = document.createElement("div"); d.className = "rapidos";
+  for (const o of ["No", "No aplica"]) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = o; b.tabIndex = -1;
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = () => { escribirEn(t, alternarOpcion(t.value, o)); t.focus(); };
+    d.append(b);
+  }
+  return d;
+}
+
+// ---------------------------------------------------------------- qué se ve
+// Lo que no aplica (según sexo y edad) se oculta, salvo con «Mostrar todo». Se sigue guardando vacío.
+function contexto() {
+  const v = sel => document.querySelector(`[data-dato="${sel}"] textarea`)?.value || "";
+  const hombre = /^\s*(hombre|var[oó]n|masculino|h)\b/i.test(v("sexo"));
+  const tn = v("edad"), m = tn.match(/(\d+)\s*años/), f = leerFecha(tn);
+  const edad = m ? +m[1] : f ? edadEn(f) : null;
+  return { hombre, adulto: edad !== null && edad >= 18 };
+}
+function noAplica(c, ctx) {
+  const si = c.dataset.si;
+  return (si === "mujer" && ctx.hombre) || (si === "menor" && ctx.adulto);
+}
+function filtrar() {
+  const ctx = contexto();
+  const todo = $("#mostrarTodo")?.checked, vacias = $("#soloVacias")?.checked;
+  const q = ($("#buscar")?.value || "").trim().toLocaleLowerCase("es").normalize("NFD").replace(/\p{M}/gu, "");
+  const norm = x => x.toLocaleLowerCase("es").normalize("NFD").replace(/\p{M}/gu, "");
+  let ocultas = 0;
+  document.querySelectorAll("section.tarjeta").forEach(sec => {
+    let alguna = false;
+    sec.querySelectorAll("[data-campo]").forEach(c => {
+      const na = noAplica(c, ctx);
+      if (na) ocultas++;
+      const texto = norm((c._etiqueta || c.querySelector(":scope > label"))?.textContent || "");
+      const valor = c.querySelector("textarea")?.value.trim();
+      const ver = (!na || todo) && (!vacias || !valor || c === document.activeElement?.closest(".campo")) && (!q || texto.includes(q));
+      c.classList.toggle("oculta", !ver); c.classList.toggle("no-aplica", na);
+      c._etiqueta?.classList.toggle("oculta", !ver);
+      alguna ||= ver;
+    });
+    // Notas sueltas, subtítulos y checklists: solo sin filtros.
+    const filtro = vacias || q;
+    sec.querySelectorAll(":scope > .nota, :scope > .subtitulo").forEach(e => e.classList.toggle("oculta", !!filtro));
+    sec.classList.toggle("oculta", !!filtro && !alguna && !sec.querySelector(".check, .anadir"));
+  });
+  const mt = $("#mostrarTodoCaja"); if (mt) mt.hidden = !ocultas;
+  progreso();
+}
+
 function pintar() {
   const main = $("#formulario"); main.innerHTML = "";
-  const nav = $("#indice"); nav.innerHTML = '<div class="barra"><i id="barra"></i></div>';
+  const nav = $("#indice");
+  nav.innerHTML = `<div class="filtros">
+      <input type="search" id="buscar" placeholder="Buscar pregunta…" autocomplete="off">
+      <label><input type="checkbox" id="soloVacias"> Solo vacías</label>
+      <label id="mostrarTodoCaja" hidden title="Ciclo, embarazo, menopausia o datos del tutor"><input type="checkbox" id="mostrarTodo"> Mostrar todo</label>
+    </div><div class="barra"><i id="barra"></i></div>`;
+  ["#buscar", "#soloVacias", "#mostrarTodo"].forEach(id => nav.querySelector(id).addEventListener("input", filtrar));
   let tarjeta = null, frec = null, n = 0;
 
   esquema.forEach((nodo, i) => {
@@ -292,7 +350,10 @@ function pintar() {
       const esc = tipo.match(/^escala-(\d+)$/);
       if (esc) c.append(escalas(+esc[1], (nodo.meta?.filas || "").split("|").map(x => x.trim()).filter(Boolean), t));
       const ops = opcionesDe(nodo);
-      if (ops.length) c.append(chips(ops, t));
+      if (ops.length) c.append(chips(ops, t, tipo === "sexo"));
+      c.prepend(botonesNo(t));
+      if (nodo.meta?.si) c.dataset.si = nodo.meta.si.trim().toLowerCase();
+      if (tipo === "sexo" || tipo === "edad") { c.dataset.dato = tipo; t.addEventListener("input", filtrar); }
       tarjeta.append(c);
     } else if (nodo.tipo === "frecuencia") {
       if (!frec) { frec = document.createElement("div"); frec.className = "frecuencias"; tarjeta.append(frec); }
@@ -300,8 +361,8 @@ function pintar() {
       if (nodo.detalle) { const s = document.createElement("small"); s.textContent = nodo.detalle; l.append(s); }
       const t = areaTexto(nodo.clave, respuestas[nodo.clave], "Qué alimentos");
       const c = campo("c" + i, null, t);
-      c.style.margin = 0;
       c.prepend(frecuencia(t));
+      c._etiqueta = l;
       frec.append(l, c);
     } else if (nodo.tipo === "lista") {
       const et = document.createElement("span"); et.textContent = "Notas";
@@ -330,14 +391,14 @@ function pintar() {
       tarjeta.append(caja, b);
     }
   });
-  progreso();
+  filtrar();
   vigilarIndice();
 }
 
 function progreso() {
   let total = 0, llenos = 0;
   document.querySelectorAll("section.tarjeta").forEach(s => {
-    const campos = [...s.querySelectorAll("[data-campo]")];
+    const campos = [...s.querySelectorAll("[data-campo]")].filter(c => !c.classList.contains("no-aplica"));
     const ll = campos.filter(c => c.querySelector("textarea")?.value.trim()).length;
     total += campos.length; llenos += ll;
     const a = document.querySelector(`nav a[data-sec="${s.id}"]`);

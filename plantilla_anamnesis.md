@@ -3,7 +3,8 @@
 <!-- Las líneas como esta son para la web y no salen en la anamnesis del cliente. Van justo debajo de la pregunta:
   opciones: A | B | C   → botones de respuesta rápida (se suman al texto)
   ayuda: …              → texto gris de ejemplo dentro del cuadro
-  tipo: fecha | fecha-hoy | fecha-lunes | edad | escala-10 | escala-5
+  tipo: fecha | fecha-hoy | fecha-lunes | edad | sexo | escala-10 | escala-5
+  si: mujer | menor     → se oculta si es hombre o si es mayor de edad
   filas: A | B          → en las escalas, una fila de botones por cada una
   antes: …              → texto antiguo de la pregunta, para leer anamnesis anteriores -->
 
@@ -38,6 +39,7 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 
 
 **Sexo**
+<!-- tipo: sexo -->
 <!-- opciones: Mujer | Hombre -->
 
 
@@ -52,6 +54,7 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 
 
 **Si es menor: nombre, DNI, teléfono y correo del padre, madre o tutor**
+<!-- si: menor -->
 <!-- ayuda: Nombre · DNI · teléfono · correo -->
 
 
@@ -235,16 +238,19 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 
 
 **Ciclo menstrual (si aplica): regularidad, abundancia (1–10), síntomas, amenorrea y anticonceptivos**
+<!-- si: mujer -->
 <!-- tipo: escala-10 -->
 <!-- filas: Abundancia -->
 <!-- opciones: Regular | Irregular | Amenorrea | Anticonceptivos | DIU | Síndrome premenstrual -->
 
 
 **Embarazo o lactancia (si aplica): semanas, peso previo, síntomas, diabetes gestacional, suplementos; en lactancia, duración, frecuencia y si hay lactancia artificial**
+<!-- si: mujer -->
 <!-- opciones: No -->
 
 
 **Menopausia (si aplica): inicio, síntomas (sofocos, sudoración, insomnio, migrañas, líbido) y suplementos**
+<!-- si: mujer -->
 <!-- opciones: No | Perimenopausia | Sofocos | Insomnio | Sudoración -->
 
 
