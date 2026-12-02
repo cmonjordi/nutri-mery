@@ -1,0 +1,9 @@
+# A Vercel solo sube lo que necesita la web de anamnesis. Nunca personas/.
+/*
+!web
+!_generador
+_generador/*
+!_generador/package.json
+!_generador/package-lock.json
+!plantilla_anamnesis.md
+!vercel.json
