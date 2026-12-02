@@ -25,9 +25,11 @@ ARCHIVOS = {
     "fuentes/fraunces.woff2": FONTSOURCE / "fraunces/files/fraunces-latin-full-normal.woff2",
     "fuentes/fraunces-italic.woff2": FONTSOURCE / "fraunces/files/fraunces-latin-full-italic.woff2",
     "fuentes/dm-sans.woff2": FONTSOURCE / "dm-sans/files/dm-sans-latin-wght-normal.woff2",
+    "pdfjs/pdf.min.js": AQUI / "node_modules/pdfjs-dist/build/pdf.min.mjs",
+    "pdfjs/pdf.worker.min.js": AQUI / "node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
 }
-TIPOS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css",
-         ".md": "text/markdown", ".woff2": "font/woff2"}
+TIPOS = {".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
+         ".md": "text/markdown", ".woff2": "font/woff2", ".svg": "image/svg+xml"}
 
 
 class Manejador(BaseHTTPRequestHandler):

@@ -313,7 +313,7 @@ function abrir(nombre, textoMd, origen) {
   } else if (b) borrarBorrador();
   pintar();
   marcarCambio(recuperado);
-  $("#guardar").disabled = $("#ver").disabled = false;
+  $("#guardar").disabled = $("#ver").disabled = $("#isak").disabled = false;
   $("#nota").hidden = false;
   aviso(recuperado ? "Borrador recuperado" : textoMd ? `Cargada la anamnesis de ${nombre}${origen ? " (" + origen + ")" : ""}` : `Anamnesis nueva para ${nombre}`);
   window.scrollTo({ top: 0 });
@@ -418,6 +418,64 @@ function combinar(nuevas, origen) {
   };
   $("#conflictos").showModal();
 }
+
+// ---------------------------------------------------------------- PDF de ISAK
+// Se lee en el navegador con pdf.js (copiado en pdfjs/); el PDF no se sube a ningún sitio.
+let pdfjs = null;
+async function cargarPdfjs() {
+  if (!pdfjs) {
+    pdfjs = await import("./pdfjs/pdf.min.js");
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs/pdf.worker.min.js", location.href).href;
+  }
+  return pdfjs;
+}
+const DESTINOS_ISAK = [
+  { k: "fecha", titulo: "Fecha de la antropometría", nodo: n => /^Fecha de la antropometría/.test(n.etiqueta) },
+  { k: "sexo", titulo: "Sexo", nodo: n => n.meta?.tipo === "sexo", soloVacio: true },
+  { k: "edad", titulo: "Edad", nodo: n => n.meta?.tipo === "edad", soloVacio: true },
+  { k: "actual", titulo: "Antropometría actual", nodo: n => /^Antropometría actual/.test(n.etiqueta) },
+  { k: "perimetros", titulo: "Perímetros y diámetros", nodo: n => /^Perímetros y diámetros/.test(n.etiqueta) },
+  { k: "anterior", titulo: "Antropometría anterior y comparación", nodo: n => /^Antropometría anterior/.test(n.etiqueta) },
+];
+$("#isak").onclick = () => $("#archivoPdf").click();
+$("#isakCancelar").onclick = () => $("#isakDlg").close();
+$("#archivoPdf").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f || !cliente) return;
+  let textos;
+  try {
+    aviso("Leyendo el PDF…");
+    const [lib, { leerIsak, textosIsak }] = await Promise.all([cargarPdfjs(), import("./isak.js")]);
+    textos = textosIsak(await leerIsak(lib, new Uint8Array(await f.arrayBuffer())));
+  } catch (err) { return aviso("No se ha podido leer el PDF: " + err.message, true); }
+  const filas = [];
+  for (const d of DESTINOS_ISAK) {
+    const v = textos[d.k], i = esquema.findIndex(d.nodo);
+    if (!v || i < 0) continue;
+    const ahora = String(respuestas[esquema[i].clave] ?? "").trim();
+    if (ahora === v.trim() || (d.soloVacio && ahora)) continue;
+    filas.push({ ...d, v, i, ahora });
+  }
+  if (!filas.length) return aviso(textos.actual ? "Los datos del PDF ya están en la anamnesis" : "No he encontrado datos de ISAKMetry en este PDF", !textos.actual);
+  const lista = $("#isakLista"); lista.innerHTML = "";
+  for (const r of filas) {
+    const d = document.createElement("label"); d.className = "isak-fila";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !r.ahora; r.cb = cb;
+    const t = document.createElement("div");
+    const h = document.createElement("strong"); h.textContent = r.titulo + (r.ahora ? " · sustituir lo que hay" : "");
+    const nuevo = document.createElement("p"); nuevo.textContent = r.v;
+    t.append(h, nuevo);
+    if (r.ahora) { const a = document.createElement("p"); a.className = "ahora"; a.textContent = "Ahora: " + r.ahora; t.append(a); }
+    d.append(cb, t); lista.append(d);
+  }
+  $("#isakOk").onclick = () => {
+    let n = 0;
+    for (const r of filas) if (r.cb.checked) { escribirEn(document.getElementById("c" + r.i), r.v); n++; }
+    $("#isakDlg").close();
+    aviso(n ? `ISAK: ${n} respuestas rellenadas. Revisa y guarda.` : "No se ha cambiado nada");
+  };
+  $("#isakDlg").showModal();
+};
 
 async function guardar() {
   if (!cliente) return;

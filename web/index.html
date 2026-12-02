@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anamnesis · Eya Sales</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="comun.css">
 <style>
   header {
@@ -85,6 +86,10 @@
   dialog .cuerpo { padding: 18px 20px; overflow: auto; max-height: calc(86vh - 60px); }
   dialog .cuerpo textarea { overflow: auto; resize: vertical; font: 13px/1.5 ui-monospace, Menlo, monospace; }
   dialog .pie { display: flex; justify-content: flex-end; margin-top: 14px; }
+  .isak-fila { display: flex; gap: 12px; align-items: flex-start; border-top: 1px solid var(--linea); padding: 12px 0; cursor: pointer; }
+  .isak-fila input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--bosque); flex: none; }
+  .isak-fila p { margin: 4px 0 0; font-size: 14px; white-space: pre-wrap; }
+  .isak-fila p.ahora { color: var(--suave); text-decoration: line-through; }
   .conflicto { border-top: 1px solid var(--linea); padding: 12px 0; }
   .conflicto p { margin: 4px 0; font-size: 14px; white-space: pre-wrap; }
   .conflicto select { margin-top: 6px; border: 1px solid var(--linea); border-radius: 999px; padding: 5px 12px; background: #fff; color: var(--tinta); min-width: 0; }
@@ -115,11 +120,13 @@
     <select id="cliente"></select>
     <button class="btn claro" id="abrirMd" title="Abrir un anamnesis.md (también el que manda el cliente)">Abrir .md</button>
     <button class="btn claro" id="pegar" title="Pegar el texto que te ha mandado el cliente">Pegar respuestas</button>
+    <button class="btn claro" id="isak" disabled title="Rellena la antropometría desde el PDF de ISAKMetry (se lee en este ordenador)">Leer PDF de ISAK</button>
     <button class="btn claro" id="ver" disabled>Ver .md</button>
     <button class="btn principal" id="guardar" disabled>Guardar</button>
   </div>
   <span class="estado" id="estado"></span>
   <input type="file" id="archivo" accept=".md,text/markdown,text/plain" hidden>
+  <input type="file" id="archivoPdf" accept=".pdf,application/pdf" hidden>
 </header>
 
 <div class="marco">
@@ -151,6 +158,14 @@
     <p>En estas preguntas ya tenías algo escrito y el cliente ha contestado otra cosa. Elige qué hacer con cada una:</p>
     <div id="conflictosLista"></div>
     <div class="pie"><button class="btn principal" id="conflictosOk">Aplicar</button></div>
+  </div>
+</dialog>
+<dialog id="isakDlg">
+  <div class="cab"><strong>Datos del PDF de ISAK</strong><button class="btn" id="isakCancelar">Cancelar</button></div>
+  <div class="cuerpo">
+    <p>Esto es lo que he encontrado. Marca lo que quieres pasar a la anamnesis (lo que ya tenía respuesta sale sin marcar).</p>
+    <div id="isakLista"></div>
+    <div class="pie"><button class="btn principal" id="isakOk">Rellenar</button></div>
   </div>
 </dialog>
 <div class="nota-rapida" id="nota" hidden>
