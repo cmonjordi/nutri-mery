@@ -117,6 +117,7 @@ h2{font-size:25pt;line-height:1.1;margin-top:2mm}
 .rc-mac i{display:inline-block;width:2.4mm;height:2.4mm;border-radius:50%;margin-right:1.4mm}
 .rc-body{display:grid;grid-template-columns:1fr 1.05fr;gap:6mm}
 .rc h4{font-size:7.8pt;letter-spacing:.13em;text-transform:uppercase;color:var(--t);margin-bottom:1.8mm}
+.rc h4.rc-x{margin-top:3mm;text-transform:none;letter-spacing:0;font-size:8.6pt}
 .rc-ing ul{list-style:none}
 .rc-ing li{display:grid;grid-template-columns:1fr auto;column-gap:2mm;font-size:9.2pt;padding:.75mm 0;border-bottom:1px solid #F0EAE0}
 .rc-ing li b{color:var(--g);text-align:right}

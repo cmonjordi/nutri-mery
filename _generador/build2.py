@@ -34,6 +34,9 @@ FASE = ARGS.fase
 MOVIL = not ARGS.a4
 MD = open(ARGS.doc_md, encoding="utf-8").read()
 MD = re.sub(r"<!--.*?-->\n?", "", MD, flags=re.S)  # ayudas de la plantilla
+# Restos de exportar desde un editor de documentos: «\~», «&#32;»…
+MD = re.sub(r"\\([~#+\-.!()\[\]])", r"\1", MD)
+MD = re.sub(r"&#(\d+);", lambda m: chr(int(m.group(1))), MD)
 
 # ---------- utilidades de texto ----------
 def il(t):
@@ -44,17 +47,32 @@ def il(t):
     t = re.sub(r"\*(.+?)\*", r"<em>\1</em>", t)
     if MOVIL:  # en el móvil las páginas cambian: «pág. 13» pasa a ser un enlace al apartado
         t = re.sub(r"(?:la )?págs?\. (\d+)", r'<a class="xref" href="#pg\1">@@XREF\1@@</a>', t)
+        # «sección 11» enlaza al principio de esa sección (sirve aunque cambie la numeración).
+        t = re.sub(r"(secci[oó]n (\d+))", r'<a class="xref" href="#sec\2">\1</a>', t)
     return t
 
+SECNUM = {}  # nombre de la sección → número que tiene en el doc
 def section(title_start):
-    """Texto de una sección '## ' que empieza por title_start."""
+    """Texto de una sección '## '. Se busca por el nombre («Días especiales»), con o sin número
+    delante, para que el doc pueda renumerar las secciones (p. ej. al añadir una toma)."""
     global STAGE
     STAGE = title_start
-    m = re.search(r"^## " + re.escape(title_start) + r".*?$", MD, re.M)
+    name = re.sub(r"^\d+ · ", "", title_start)
+    m = re.search(r"^## (?:(\d+) · )?" + re.escape(name) + r".*?$", MD, re.M)
     if not m: raise DocError(f"falta la sección «## {title_start}…»")
+    SECNUM[name] = m.group(1) or ""
     start = m.end()
     n = re.search(r"^## ", MD[start:], re.M)
     return MD[start: start + n.start()] if n else MD[start:]
+
+def kicker(name):
+    """Texto pequeño de la cabecera: «09 · Días especiales», con el número que tenga en el doc."""
+    n = SECNUM.get(name, "")
+    return f"{n} · {name}" if n else name
+
+def anchor(name):
+    n = SECNUM.get(name, "")
+    return f'<span id="sec{n}"></span>' if n else ""
 
 def sub(text, h3):
     m = re.search(r"^### " + re.escape(h3) + r".*?$", text, re.M)
@@ -80,13 +98,22 @@ def first(lst, what):
     if not lst: raise DocError(f"no encuentro {what}")
     return lst[0]
 
-def table(text):
-    rows = [l for l in text.splitlines() if l.startswith("|")]
-    out = []
-    for i, r in enumerate(rows):
-        if i == 1: continue
-        out.append([c.strip() for c in r.strip().strip("|").split("|")])
+def tables(text):
+    """Todas las tablas del texto, cada una como lista de filas (sin la fila separadora)."""
+    out, cur = [], []
+    for l in text.splitlines() + [""]:
+        if l.startswith("|"):
+            cur.append(l)
+            continue
+        if cur:
+            out.append([[c.strip() for c in r.strip().strip("|").split("|")] for i, r in enumerate(cur) if i != 1])
+            cur = []
     return out
+
+def table(text):
+    """La primera tabla del texto."""
+    t = tables(text)
+    return t[0] if t else []
 
 def bullets(text):
     return [l[2:].strip() for l in text.splitlines() if l.startswith("- ")]
@@ -124,7 +151,27 @@ def note(txt, icon):
     return f'<div class="note">{ic(icon,15)} {il(txt)}</div>'
 
 # ---------- 1. Portada ----------
-por = dict(label_split(b) for b in bullets(section("Portada")))
+def portada_libre():
+    """Portada sin «## Portada»: lo que va antes de «## 01», tal como lo deja el editor de documentos:
+    «**Etiqueta** · Fase…», «## Título *cursiva*», subtítulo y «**Nombre** · Firma»."""
+    m = re.search(r"^## 01 · ", MD, re.M)
+    head = MD[:m.start()] if m else ""
+    tit = re.search(r"^## (.+?)$", head, re.M)
+    if not tit: raise DocError("falta la portada: ni «## Portada» ni un título «## …» antes de «## 01 · Tu estrategia»")
+    lines = [l.strip() for l in head.splitlines() if l.strip() and not l.startswith("#")]
+    before = [l for l in lines if head.index(l) < tit.start()]
+    after = [l for l in lines if head.index(l) > tit.start()]
+    eti = [l for l in before if l.startswith("**")]
+    nom = [l for l in after if l.startswith("**")]
+    sub_t = [l for l in after if not l.startswith("**")]
+    if not eti or not nom or not sub_t:
+        raise DocError("la portada necesita «**Plan nutricional personalizado** · Fase…», el título «## …», un subtítulo y «**Nombre** · firma»")
+    e_lab, e_rest = label_split(eti[0]); n_lab, n_rest = label_split(nom[0])
+    strip_sep = lambda s: re.sub(r"^·\s*", "", s.strip())
+    return {"Etiqueta superior": e_lab, "Fase": strip_sep(e_rest), "Título": tit.group(1),
+            "Subtítulo": sub_t[0], "Nombre": n_lab, "Firma": strip_sep(n_rest) or BRAND}
+por = (dict(label_split(b) for b in bullets(section("Portada"))) if re.search(r"^## Portada", MD, re.M)
+       else portada_libre())
 cover_art = '''<svg class="cover-art" viewBox="0 0 400 400">
  <circle cx="250" cy="170" r="150" fill="#2A4D45"/>
  <circle cx="250" cy="170" r="150" fill="none" stroke="#E2A93B" stroke-width="2" stroke-dasharray="3 9"/>
@@ -156,23 +203,30 @@ page(f'''
 est = section("01 · Tu estrategia")
 EST_H = h3s(est, 2)
 d1 = sub(est, EST_H[0])
-st = table(d1)
+TB1 = tables(d1)
+st = TB1[0]
 stats = "".join(f'<div class="st"><b>{v.split(" (")[0].replace(" %","<small> %</small>").replace(" kg","<small> kg</small>").replace(" mm","<small> mm</small>")}</b><span>{h}{(" · " + v.split(" (")[1].rstrip(")")) if "(" in v else ""}</span></div>' for h, v in zip(st[0], st[1]))
-p_intro = first([p for p in paras(d1) if "gráfico" not in p], "el párrafo de comparación con la antropometría anterior")
-kcal = re.search(r"([\d.]+) kcal", first([p for p in paras(d1) if "gráfico" in p], "la línea «**Centro del gráfico circular:** X kcal / día»")).group(1)
-mac = bullets(d1)
-pct = {k: int(re.search(r"(\d+) %", b).group(1)) for k, b in zip("PCG", mac)}
-grams = {k: int(re.search(r"≈ (\d+) g", b).group(1)) for k, b in zip("PCG", mac)}
+# Línea de kcal: «**Centro del gráfico circular:** 3.650 kcal / día» o «**Objetivo diario: 2.150 kcal**».
+is_kc = lambda p: "gráfico" in p or bool(re.match(r"^\*\*[^*]*\d[\d.]* kcal[^*]*\*\*$", p))
+p_intro = first([p for p in paras(d1) if not is_kc(p)], "el párrafo de comparación con la antropometría anterior")
+kcal = re.search(r"([\d.]+) kcal", first([p for p in paras(d1) if is_kc(p)], "la línea «**Centro del gráfico circular:** X kcal / día»")).group(1)
+# Macros: viñetas «**Proteína · 31 %:** ≈ 277 g/día (3,0 g/kg). …» o tabla «Macro | % | Cantidad | Para qué».
+if len(TB1) > 1:
+    mac = [(r[0], r[1], r[2], r[3]) for r in TB1[1][1:4]]
+    mac = [(f"{a} · {b}", f"{c}. {d}") for a, b, c, d in mac]
+else:
+    mac = [label_split(b) for b in bullets(d1)]
+if len(mac) < 3: raise DocError("faltan los macros: 3 viñetas «**Proteína · 27 %:** ≈ 145 g/día…» o una tabla «Macro | % | Cantidad | Para qué»")
+grams = {k: int(re.search(r"≈ (\d+) g", lab + " " + rest).group(1)) for k, (lab, rest) in zip("PCG", mac)}
 donut = ring({"P": grams["P"], "C": grams["C"], "G": grams["G"]}, size=170, w=24)
 mrows = ""
-for k, b in zip("PCG", mac):
-    lab, rest = label_split(b)
+for k, (lab, rest) in zip("PCG", mac):
     mrows += f'<div class="mrow"><i style="background:{COL[k]}"></i><div><b>{il(lab)}</b><span>{il(rest)}</span></div></div>'
 ph = table(sub(est, EST_H[1]))[1:]
 ph_html = "".join(f'''<div class="ph {'on' if 'actual' in r[0] else ''}"><div class="ph-n">{il(r[0].replace("**","").replace(" (actual)",""))}</div>
 <div class="ph-t">{il(r[1].replace("**",""))}</div><div class="ph-d">{il(r[2])}</div><div class="ph-x">{il(r[3])}</div></div>''' for r in ph)
 page(f'''
-<div class="hd"><div class="hd-k">01 · Tu estrategia</div><h2>{il(EST_H[0])}</h2></div>
+<div class="hd">{anchor("Tu estrategia")}<div class="hd-k">{kicker("Tu estrategia")}</div><h2>{il(EST_H[0])}</h2></div>
 <div class="stats">{stats}</div>
 <p class="body">{il(p_intro)}</p>
 <div class="strat">
@@ -190,21 +244,28 @@ blk_rows = table(com)[1:]
 def meal_icon(name):
     n = name.lower()
     for k, v in (("desayun", "sun"), ("brunch", "sun"), ("merienda", "bolt"), ("pre", "bolt"), ("media", "bolt"),
-                 ("snack", "bolt"), ("cena", "moon"), ("comida", "plate"), ("almuerzo", "plate")):
+                 ("snack", "bolt"), ("postre", "heart"), ("cena", "moon"), ("comida", "plate"), ("almuerzo", "plate")):
         if k in n: return v
     return "plate"
 blocks = ""
 for r in blk_rows:
-    blocks += f'<div class="blk"><div class="blk-i">{ic(meal_icon(r[0]),22,"#F3EDE3")}</div><b>{il(r[0])}</b><span>{r[1]}</span><em>{r[2]}</em></div>'
+    # «Pre-entreno (opcional: …)»: lo que va entre paréntesis sale en pequeño debajo del nombre.
+    bn, _, bx = r[0].partition(" (")
+    bx = f'<small>{il(bx.rstrip(")"))}</small>' if bx else ""
+    blocks += f'<div class="blk"><div class="blk-i">{ic(meal_icon(r[0]),22,"#F3EDE3")}</div><b>{il(bn)}</b>{bx}<span>{r[1]}</span><em>{r[2]}</em></div>'
 ricons = ["swap", "check", "leaf", "drop", "heart", "swap"]
 rh = ""
 for i, b in enumerate(bullets(com)):
     lab, rest = label_split(b)
     rh += f'<div class="rule"><div class="rule-i">{ic(ricons[i % len(ricons)],20)}</div><div><b>{il(lab)}</b><span>{il(rest)}</span></div></div>'
-legend = "".join(f'<span class="chip">{ic(v,13)} {k}</span>' for k, v in TAGICON.items())
+# Leyenda: solo las etiquetas que salen en alguna receta del plan (si no hay ninguna, todas).
+_used = set()
+for _m in re.finditer(r"^\*.+?\* · (.*?) · \*\*[^*]+ kcal\*\*", MD, re.M):
+    _used.update(t.strip() for t in _m.group(1).split("·"))
+legend = "".join(f'<span class="chip">{ic(v,13)} {k}</span>' for k, v in TAGICON.items() if k in _used or not _used)
 COMO_P = paras(com)
 page(f'''
-<div class="hd"><div class="hd-k">02 · Cómo funciona</div><h2>{il(h3s(com)[0])}</h2></div>
+<div class="hd">{anchor("Cómo funciona")}<div class="hd-k">{kicker("Cómo funciona")}</div><h2>{il(h3s(com)[0])}</h2></div>
 <p class="body">{il(COMO_P[0])}</p>
 <div class="blocks">{blocks}</div>
 <div class="rules">{rh}</div>
@@ -245,7 +306,7 @@ def wk_movil():
 WEEK = (wk_movil() if MOVIL else
         f'''<table class="week"><thead><tr>{"".join(f"<th>{h}</th>" for h in wk[0])}</tr></thead><tbody>{tb}</tbody></table>''')
 page(f'''
-<div class="hd"><div class="hd-k">03 · Tu semana</div><h2>{il(SEM_H[0])}</h2></div>
+<div class="hd">{anchor("Tu semana")}<div class="hd-k">{kicker("Tu semana")}</div><h2>{il(SEM_H[0])}</h2></div>
 <p class="body">{il(paras(sub(sem, SEM_H[0]))[0])}</p>
 {WEEK}
 <div class="cards3">{minis}</div>
@@ -263,10 +324,21 @@ def parse_recipes(text):
         mm = re.match(r"\*(.+?)\* · (.*?) · \*\*(.+?) kcal\*\* · (\d+) P · (\d+) C · (\d+) G", meta)
         if not mm: raise DocError(f"la línea de datos de {rid} no sigue el formato «*Subtítulo* · 10 min · sartén · **803 kcal** · 60 P · 86 C · 22 G»: {meta}")
         subt, tags, kc, P, C, G = mm.groups()
-        rows = table(body)[1:]
+        tbs = tables(body)
+        rows = tbs[0][1:] if tbs else []
+        # Tablas extra de la receta (p. ej. «Ve variando los noodles»), con el párrafo en negrita que las presenta.
+        xtit = [p for p in paras(body) if p.startswith("**")]
+        extra = [(xtit[i] if i < len(xtit) else "", t) for i, t in enumerate(tbs[1:])]
         out.append(dict(id=rid, name=name, sub=subt, tags=[t.strip() for t in tags.split("·")],
                         kcal=kc, P=int(P), C=int(C), G=int(G), ing=rows,
-                        steps=numbered(body), tips=quotes(body)))
+                        steps=numbered(body), tips=quotes(body), extra=extra))
+    return out
+
+def extra_html(r):
+    out = ""
+    for tit, t in r.get("extra", []):
+        li = "".join(f'<li><span>{il(row[0])}</span><b>{il(row[1]) if len(row) > 1 else ""}</b></li>' for row in t[1:])
+        out += f'<h4 class="rc-x">{il(tit.rstrip(":"))}</h4><ul>{li}</ul>'
     return out
 
 def card(r):
@@ -278,7 +350,7 @@ def card(r):
   <header><div class="rc-id">{r['id']}</div><div class="rc-tt"><h3>{il(r['name'])}</h3><p>{il(r['sub'])}</p><div class="chips">{tags}</div></div>
   <div class="rc-ring">{ring(r,58,8)}<div><b>{r['kcal'].replace("≈ ","")}</b><span>kcal</span></div></div></header>
   <div class="rc-mac"><span><i style="background:{COL['P']}"></i>{r['P']} g proteína</span><span><i style="background:{COL['C']}"></i>{r['C']} g carbohidratos</span><span><i style="background:{COL['G']}"></i>{r['G']} g grasas</span></div>
-  <div class="rc-body"><div class="rc-ing"><h4>Ingredientes</h4><ul>{ings}</ul></div>
+  <div class="rc-body"><div class="rc-ing"><h4>Ingredientes</h4><ul>{ings}</ul>{extra_html(r)}</div>
   <div class="rc-st"><h4>Cómo se hace</h4><ol>{steps}</ol>{tips}</div></div>
 </article>'''
 
@@ -300,14 +372,14 @@ for num, title, text in SECS:
     if not rs: raise DocError("no hay recetas «### D1 · Nombre»")
     if MOVIL:  # móvil: portada de la toma con índice de opciones (enlaces) y una receta por página
         idx = "".join(f'''<a class="ix" href="#rc-{r['id']}"><span class="rc-id">{r['id']}</span><span class="ix-t"><b>{il(r['name'])}</b><em>{il(r['sub'])}</em></span><span class="ix-k">{r['kcal'].replace("≈ ","")}<small>kcal</small></span></a>''' for r in rs)
-        head = (f'''<div class="mh"><div class="mh-i">{ic(icn,26,"#F3EDE3")}</div><div><div class="hd-k">{num} · Opciones de {title.lower()}</div>
+        head = (f'''<span id="sec{num}"></span><div class="mh"><div class="mh-i">{ic(icn,26,"#F3EDE3")}</div><div><div class="hd-k">{num} · Opciones de {title.lower()}</div>
 <h2>{il(title)}</h2><p>{lm.group(1)} · {lm.group(2)}</p></div><div class="mh-t"><b>{lm.group(3)}</b><span>{lm.group(4)}</span></div></div>''')
         page(head + f'<div class="sub-h">Elige 1 de estas {len(rs)} opciones</div><div class="ixl">{idx}</div>' +
              "".join(card(r) for r in rs), "p-rec", n=pn)
         pn += (len(rs) + 1) // 2
         continue
     for k in range(0, len(rs), 2):
-        head = (f'''<div class="mh"><div class="mh-i">{ic(icn,26,"#F3EDE3")}</div><div><div class="hd-k">{num} · Opciones de {title.lower()}</div>
+        head = (f'''<span id="sec{num}"></span><div class="mh"><div class="mh-i">{ic(icn,26,"#F3EDE3")}</div><div><div class="hd-k">{num} · Opciones de {title.lower()}</div>
 <h2>{il(title)}</h2><p>{lm.group(1)} · {lm.group(2)}</p></div><div class="mh-t"><b>{lm.group(3)}</b><span>{lm.group(4)}</span></div></div>'''
                 if k == 0 else f'<div class="mh2">{ic(icn,16)} {il(title)} · continuación</div>')
         page(head + "".join(card(r) for r in rs[k:k + 2]), "p-rec", n=pn); pn += 1
@@ -357,7 +429,7 @@ qs = quotes(esp)
 for i, (t, hs) in enumerate(pages_e):
     last = i == len(pages_e) - 1
     page(f'''
-<div class="hd"><div class="hd-k">08 · Días especiales</div><h2>{il(t)}</h2></div>
+<div class="hd">{anchor("Días especiales")}<div class="hd-k">{kicker("Días especiales")}</div><h2>{il(t)}</h2></div>
 {"".join(esp_html(h) for h in hs)}
 {note(qs[-1], "heart") if last and qs else ""}
 ''', "p-esp", n=pn); pn += 1
@@ -373,7 +445,7 @@ for b in bullets(sup):
     sday += f'<div><div class="sd-i">{ic(sd_icons.get(lab, "pill"),18)}</div><b>{il(lab)}</b><span>{il(rest)}</span></div>'
 olvido = first([p for p in paras(sup) if p.startswith("**¿Se te")], "el párrafo «**¿Se te olvida…?**»")
 page(f'''
-<div class="hd"><div class="hd-k">09 · Suplementación</div><h2>{il(h3s(sup)[0])}</h2></div>
+<div class="hd">{anchor("Suplementación")}<div class="hd-k">{kicker("Suplementación")}</div><h2>{il(h3s(sup)[0])}</h2></div>
 <p class="body">{il(paras(sup)[0])}</p>
 <table class="sup"><thead><tr><th>Suplemento</th><th>Dosis</th><th>Cuándo y cómo</th></tr></thead><tbody>{sh}</tbody></table>
 <div class="sday">{sday}</div>
@@ -390,10 +462,10 @@ for k, col in zip("PCG", cols):
     items = [c for c in col[1:] if c]
     ih += f'<div class="ex"><div class="ex-h" style="background:{COL[k]}">{il(col[0])}</div><ul>{"".join(f"<li>{il(x)}</li>" for x in items)}</ul></div>'
 page(f'''
-<div class="hd"><div class="hd-k">10 · Intercambios</div><h2>{il(h3s(inter)[0])}</h2></div>
+<div class="hd">{anchor("Intercambios")}<div class="hd-k">{kicker("Intercambios")}</div><h2>{il(h3s(inter)[0])}</h2></div>
 <p class="body">{il(paras(inter)[0])}</p>
 <div class="exg">{ih}</div>
-{"".join(note(q, "swap") for q in quotes(inter)[:1])}
+{"".join(note(q, "swap") for q in quotes(inter))}
 ''', "p-int", n=pn); pn += 1
 
 # ---------- Compra ----------
@@ -412,7 +484,7 @@ for s in order:
         f'<li><i class="cb"></i><span>{il(p)}<small>{il(f)}</small></span><b>{il(q)}</b></li>' for p, q, f in groups[s]) + '</ul></div>'
 cintro = first(paras(comp), "el párrafo de introducción de la lista de la compra")
 page(f'''
-<div class="hd"><div class="hd-k">11 · Lista de la compra</div><h2>{il(h3s(comp)[0])}</h2></div>
+<div class="hd">{anchor("Lista de la compra")}<div class="hd-k">{kicker("Lista de la compra")}</div><h2>{il(h3s(comp)[0])}</h2></div>
 <p class="body">{il(cintro)}</p>
 <div class="shop">{lh}</div>
 ''', "p-shop", n=pn); pn += 1
@@ -432,8 +504,10 @@ for i, b in enumerate(bullets(sub(seg, SEG_H[2]))):
     lab, rest = label_split(b)
     rev += f'<div>{ic(rev_icons[i % 3],18)} <b>{il(lab)}</b><span>{il(rest)}</span></div>'
 final = "".join(q.strip("*") for q in quotes(sub(seg, SEG_H[2]))[:1])
+if not final:  # frase de cierre sin «>»: un párrafo en cursiva al final
+    final = "".join(p.strip("*") for p in paras(sub(seg, SEG_H[2])) if re.match(r"^\*[^*].*\*$", p))
 page(f'''
-<div class="hd"><div class="hd-k">12 · Seguimiento</div><h2>{il(SEG_H[0])}</h2></div>
+<div class="hd">{anchor("Seguimiento")}<div class="hd-k">{kicker("Seguimiento")}</div><h2>{il(SEG_H[0])}</h2></div>
 <div class="trk">{trk}</div>
 <div class="sub-h">{il(SEG_H[1])}</div>
 <p class="body small">{il(paras(esp_t)[0])}</p>
@@ -469,13 +543,25 @@ if MOVIL:
             t = re.sub(r"<[^>]+>", "", h.group(1)).strip()
             TIT[m.group(1)] = f"{k.group(1)}: {t}" if k and not k.group(1).startswith("Opciones") else t
     pages = [re.sub(r"@@XREF(\d+)@@", lambda m: f"«{TIT.get(m.group(1), 'ver índice')}»", pg) for pg in pages]
+# En móvil cada receta debe caber en una página: se mide cada tarjeta con el ancho útil de la página
+# y, si no cabe, se compacta por pasos (fit1: menos aire; fit2–fit3: letra algo menor, mínimo 8 pt).
+FIT_JS = '''<script>
+document.fonts.ready.then(function(){
+  var W = "85mm", H = 193 * 96 / 25.4;  // ancho y alto útiles de la página (100×216 mm menos márgenes)
+  var b = document.body, old = b.style.width; b.style.width = W;
+  document.querySelectorAll(".p-rec .rc").forEach(function(c){
+    ["fit1","fit2","fit3"].some(function(k){ if (c.offsetHeight <= H) return true; c.classList.add(k); return false; });
+  });
+  b.style.width = old;
+});
+</script>'''
 html = f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Plan nutricional · {CLIENT}</title>
 <style>
 @font-face{{font-family:"Fraunces";src:url(data:font/woff2;base64,{FR}) format("woff2");font-weight:100 900;}}
 @font-face{{font-family:"Fraunces";font-style:italic;src:url(data:font/woff2;base64,{FRI}) format("woff2");font-weight:100 900;}}
 @font-face{{font-family:"DM Sans";src:url(data:font/woff2;base64,{DM}) format("woff2");font-weight:100 1000;}}
 {CSS}
-</style></head><body>{"".join(pages)}</body></html>'''
+</style></head><body>{"".join(pages)}{FIT_JS if MOVIL else ""}</body></html>'''
 def find_browser():
     cands = [ARGS.chrome, os.environ.get("CHROME"),
              "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -492,7 +578,7 @@ out = os.path.abspath(ARGS.out_pdf)
 HTML_OUT = (os.path.splitext(out)[0] + ".html" if ARGS.html
             else os.path.join(tempfile.mkdtemp(prefix="plan_"), "plan.html"))
 open(HTML_OUT, "w", encoding="utf-8").write(html)
-res = subprocess.run([find_browser(), "--headless", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer",
+res = subprocess.run([find_browser(), "--headless", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer", "--virtual-time-budget=10000",
                       f"--print-to-pdf={out}", "file://" + HTML_OUT], capture_output=True, text=True)
 if res.returncode != 0 or not os.path.exists(out):
     raise DocError("el navegador no pudo generar el PDF:\n" + res.stderr[-1500:])
