@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Genera el PDF del plan (diseño versión 1) a partir del .md del plan.
+Por defecto, formato móvil (100 × 216 mm, una columna); con --a4, el A4 clásico.
 Uso:
-  python3 build2.py <plan_fase1.md> <salida.pdf> --cliente "Nombre Apellido" --fase "Fase 1 · Volumen limpio" [--html]
+  python3 build2.py <plan_fase1.md> <salida.pdf> --cliente "Nombre Apellido" --fase "Fase 1 · Volumen limpio" [--a4] [--html]
 Fuentes: npm i @fontsource-variable/fraunces @fontsource-variable/dm-sans (en esta carpeta).
 Navegador: Chrome, Brave, Edge o Chromium (se detecta solo; o --chrome "<ruta>")."""
 import re, os, sys, base64, subprocess, shutil, tempfile
@@ -16,6 +17,7 @@ ap.add_argument("--cliente", required=True)
 ap.add_argument("--fase", default="Fase 1 · Volumen limpio", help="texto del pie de página")
 ap.add_argument("--html", action="store_true", help="guarda también el HTML intermedio junto al PDF")
 ap.add_argument("--chrome", help="ruta al navegador (si no, se busca Chrome/Brave/Edge/Chromium)")
+ap.add_argument("--a4", action="store_true", help="formato A4 clásico (por defecto se genera el formato móvil)")
 ARGS = ap.parse_args()
 
 class DocError(Exception): pass
@@ -29,6 +31,7 @@ sys.excepthook = _hook
 BRAND = "Eya Sales · Nutricionista"
 CLIENT = ARGS.cliente
 FASE = ARGS.fase
+MOVIL = not ARGS.a4
 MD = open(ARGS.doc_md, encoding="utf-8").read()
 MD = re.sub(r"<!--.*?-->\n?", "", MD, flags=re.S)  # ayudas de la plantilla
 
@@ -39,6 +42,8 @@ def il(t):
     t = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
     t = re.sub(r"\*(.+?)\*", r"<em>\1</em>", t)
+    if MOVIL:  # en el móvil las páginas cambian: «pág. 13» pasa a ser un enlace al apartado
+        t = re.sub(r"(?:la )?págs?\. (\d+)", r'<a class="xref" href="#pg\1">@@XREF\1@@</a>', t)
     return t
 
 def section(title_start):
@@ -112,7 +117,8 @@ def footer(n):
 
 pages = []
 def page(body, cls="", n=None):
-    pages.append(f'<section class="page {cls}">{body}{footer(n) if n else ""}</section>')
+    pid = f' id="pg{n}"' if n else ""
+    pages.append(f'<section class="page {cls}"{pid}>{body}{footer(n) if n and not MOVIL else ""}</section>')
 
 def note(txt, icon):
     return f'<div class="note">{ic(icon,15)} {il(txt)}</div>'
@@ -225,10 +231,23 @@ for i, b in enumerate(bullets(sub(sem, SEM_H[0]))):
     minis += f'<div class="mini"><div class="mini-i">{ic(mini_icons[i % 3],20)}</div><b>{il(lab)}</b><span>{il(rest)}</span></div>'
 hr = table(sub(sem, SEM_H[1]))
 tl = "".join(f'<div class="{"on" if "Entreno" in b else ""}"><b>{a}</b><span>{b.replace("**","")}</span></div>' for a, b in zip(hr[0], hr[1]))
+def wk_movil():
+    """Semana en filas por día (la tabla de 7 columnas no cabe en el móvil)."""
+    out = ""
+    for j, day in enumerate(wk[0][1:], start=1):
+        cells = ""
+        for r in wk[1:]:
+            v = r[j]
+            if v == "—": continue
+            cells += f'<span class="{wcls(v)}"><small>{il(r[0]).replace(" (pre-entreno)", "")}</small>{v.replace("**","")}</span>'
+        out += f'<div class="wd"><b>{day}</b><div>{cells}</div></div>'
+    return f'<div class="weekm">{out}</div>'
+WEEK = (wk_movil() if MOVIL else
+        f'''<table class="week"><thead><tr>{"".join(f"<th>{h}</th>" for h in wk[0])}</tr></thead><tbody>{tb}</tbody></table>''')
 page(f'''
 <div class="hd"><div class="hd-k">03 · Tu semana</div><h2>{il(SEM_H[0])}</h2></div>
 <p class="body">{il(paras(sub(sem, SEM_H[0]))[0])}</p>
-<table class="week"><thead><tr>{"".join(f"<th>{h}</th>" for h in wk[0])}</tr></thead><tbody>{tb}</tbody></table>
+{WEEK}
 <div class="cards3">{minis}</div>
 <div class="sub-h">{il(SEM_H[1])}</div>
 <div class="tl">{tl}</div>
@@ -255,7 +274,7 @@ def card(r):
     ings = "".join(f'<li><span>{il(a)}</span><b>{b}</b>{f"<em>{il(c)}</em>" if c else ""}</li>' for a, b, c in r["ing"])
     steps = "".join(f"<li>{il(s)}</li>" for s in r["steps"])
     tips = "".join(f'<div class="tip">{ic("check",13)} <span>{il(re.sub(r"^Consejo:\s*", "", t))}</span></div>' for t in r["tips"])
-    return f'''<article class="rc">
+    return f'''<article class="rc" id="rc-{r['id']}">
   <header><div class="rc-id">{r['id']}</div><div class="rc-tt"><h3>{il(r['name'])}</h3><p>{il(r['sub'])}</p><div class="chips">{tags}</div></div>
   <div class="rc-ring">{ring(r,58,8)}<div><b>{r['kcal'].replace("≈ ","")}</b><span>kcal</span></div></div></header>
   <div class="rc-mac"><span><i style="background:{COL['P']}"></i>{r['P']} g proteína</span><span><i style="background:{COL['C']}"></i>{r['C']} g carbohidratos</span><span><i style="background:{COL['G']}"></i>{r['G']} g grasas</span></div>
@@ -279,6 +298,14 @@ for num, title, text in SECS:
     if not lm: raise DocError(f"la cabecera no sigue el formato «*Frase · elige 1 de 4* · **≈ 800 kcal** · 60 P · 85 C · 23 G»: {lead}")
     rs = parse_recipes(text)
     if not rs: raise DocError("no hay recetas «### D1 · Nombre»")
+    if MOVIL:  # móvil: portada de la toma con índice de opciones (enlaces) y una receta por página
+        idx = "".join(f'''<a class="ix" href="#rc-{r['id']}"><span class="rc-id">{r['id']}</span><span class="ix-t"><b>{il(r['name'])}</b><em>{il(r['sub'])}</em></span><span class="ix-k">{r['kcal'].replace("≈ ","")}<small>kcal</small></span></a>''' for r in rs)
+        head = (f'''<div class="mh"><div class="mh-i">{ic(icn,26,"#F3EDE3")}</div><div><div class="hd-k">{num} · Opciones de {title.lower()}</div>
+<h2>{il(title)}</h2><p>{lm.group(1)} · {lm.group(2)}</p></div><div class="mh-t"><b>{lm.group(3)}</b><span>{lm.group(4)}</span></div></div>''')
+        page(head + f'<div class="sub-h">Elige 1 de estas {len(rs)} opciones</div><div class="ixl">{idx}</div>' +
+             "".join(card(r) for r in rs), "p-rec", n=pn)
+        pn += (len(rs) + 1) // 2
+        continue
     for k in range(0, len(rs), 2):
         head = (f'''<div class="mh"><div class="mh-i">{ic(icn,26,"#F3EDE3")}</div><div><div class="hd-k">{num} · Opciones de {title.lower()}</div>
 <h2>{il(title)}</h2><p>{lm.group(1)} · {lm.group(2)}</p></div><div class="mh-t"><b>{lm.group(3)}</b><span>{lm.group(4)}</span></div></div>'''
@@ -427,6 +454,21 @@ FR = font("node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-
 FRI = font("node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-italic.woff2")
 DM = font("node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2")
 CSS = open(os.path.join(HERE, "estilo.css"), encoding="utf-8").read()
+if MOVIL:
+    css_esc = lambda x: x.replace("\\", "\\\\").replace('"', '\\"')
+    CSS += open(os.path.join(HERE, "estilo_movil.css"), encoding="utf-8").read()
+    CSS += (f'@page{{@bottom-left{{content:"{css_esc(BRAND)}  ·  {css_esc(CLIENT)}"}}'
+            f'@bottom-right{{content:counter(page)}}}}')
+    # Referencias «pág. N»: se sustituyen por el título del apartado al que apuntan.
+    TIT = {}
+    for pg in pages:
+        m = re.search(r'id="pg(\d+)"', pg)
+        h = re.search(r"<h2>(.*?)</h2>", pg, re.S) or re.search(r'class="mh2">.*?</svg>\s*(.*?) · continuación', pg, re.S)
+        k = re.search(r'class="hd-k">\d+ · (.*?)</div>', pg)
+        if m and h:
+            t = re.sub(r"<[^>]+>", "", h.group(1)).strip()
+            TIT[m.group(1)] = f"{k.group(1)}: {t}" if k and not k.group(1).startswith("Opciones") else t
+    pages = [re.sub(r"@@XREF(\d+)@@", lambda m: f"«{TIT.get(m.group(1), 'ver índice')}»", pg) for pg in pages]
 html = f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Plan nutricional · {CLIENT}</title>
 <style>
 @font-face{{font-family:"Fraunces";src:url(data:font/woff2;base64,{FR}) format("woff2");font-weight:100 900;}}
@@ -454,4 +496,4 @@ res = subprocess.run([find_browser(), "--headless", "--no-sandbox", "--disable-g
                       f"--print-to-pdf={out}", "file://" + HTML_OUT], capture_output=True, text=True)
 if res.returncode != 0 or not os.path.exists(out):
     raise DocError("el navegador no pudo generar el PDF:\n" + res.stderr[-1500:])
-print(f"OK · {len(pages)} páginas · {out}")
+print(f"OK · formato móvil · {out}" if MOVIL else f"OK · {len(pages)} páginas · {out}")

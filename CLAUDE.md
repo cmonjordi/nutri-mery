@@ -77,7 +77,7 @@ Escribe la planificación completa en `personas/<cliente>/plan_fase<N>.md`, part
 - **Al cambiar una receta:** recalcula sus kcal y macros y deja la toma dentro del objetivo (±5–10 %). Tengo que poder confiar en las cifras del plan, porque el PDF las copia tal cual.
 
 ### Paso 3 · Generar el PDF
-Cuando te lo pida, genera el PDF desde el `.md` del plan **tal como esté en ese momento** (con mis ediciones), con la **estética de la versión 1** (sección 6). Revísalo página a página antes de entregarlo: ni textos cortados ni contenido pisando el pie. Guárdalo en la carpeta del cliente.
+Cuando te lo pida, genera el PDF desde el `.md` del plan **tal como esté en ese momento** (con mis ediciones), con la **estética de la versión 1** en **formato móvil** (sección 6); el A4, solo si lo pido. Revísalo página a página antes de entregarlo: ni textos cortados ni contenido pisando el pie. Guárdalo en la carpeta del cliente.
 
 ---
 
@@ -166,7 +166,12 @@ Las **notas internas** (supuestos, cálculos, evidencia de los suplementos, preg
 
 ## 6. Diseño del PDF · versión 1 (la única que se usa)
 
-- **Formato:** A4, 18 páginas aprox., pensado también para leer en el móvil.
+- **Formato estándar: móvil.** Páginas de 100 × 216 mm (proporción de pantalla de móvil), una sola columna; unas 44 páginas. El cliente lo lee en el móvil sin hacer zoom.
+  - El contenido fluye: cada apartado empieza en página nueva y, si no cabe, sigue en la siguiente.
+  - Las tablas anchas pasan a tarjetas: la semana va en una fila por día; los suplementos, intercambios y lista de la compra, uno debajo de otro.
+  - Cada toma abre con un índice de sus opciones que enlaza a cada receta, y **cada receta ocupa una página entera**.
+  - Las referencias «pág. N» del plan se convierten solas en enlaces al apartado (los números de página no coinciden con el A4). Escríbelas en el `.md` con el número de página del A4.
+- **Formato A4 (opcional, con `--a4`):** 18 páginas aprox., 2 recetas por página. Solo si Eya lo pide (por ejemplo, para imprimir).
 - **Paleta:**
   - Verde bosque `#1E3A34` (portada, cabeceras de comida y tarjetas de datos).
   - Arena `#F3EDE3` y papel `#FCFAF6` para los fondos.
@@ -180,20 +185,21 @@ Las **notas internas** (supuestos, cálculos, evidencia de los suplementos, preg
   - Anillo de macros en el centro de la estrategia y uno pequeño en cada receta.
   - Iconos de trazo para los tipos de receta.
   - Tarjetas con bordes suaves, chips para las etiquetas y notas con borde mostaza.
-- **Maquetación:** 2 recetas por página, cada toma con su cabecera verde (icono, kcal y macros). Pie con la marca, el cliente y la fase, y el número de página.
+- **Maquetación:** cada toma con su cabecera verde (icono, kcal y macros); 1 receta por página en móvil y 2 en A4. Pie con la marca y el cliente (en A4 también la fase) y el número de página.
 - **Generación:** HTML/CSS → PDF con un navegador Chromium headless. El generador lee el `.md` del plan, así que el PDF refleja siempre el plan tal como está.
-  - El generador está en `_generador/`.
+  - El generador está en `_generador/`: `estilo.css` (común y A4) y `estilo_movil.css` (formato móvil, se carga encima).
   - Fuentes ya instaladas en `_generador/node_modules`. Si faltan: `npm i @fontsource-variable/fraunces @fontsource-variable/dm-sans` en esa carpeta.
   - Navegador: lo busca solo (Chrome, Brave, Edge o Chromium; en este Mac, Brave). Otro: `--chrome "<ruta>"`.
   - Comando (desde la raíz):
     `python3 _generador/build2.py "personas/<cliente>/plan_fase1.md" "personas/<cliente>/Plan_Nutricional_<cliente>_<fase>.pdf" --cliente "Nombre Apellido" --fase "Fase 1 · Volumen limpio"`
+  - Para el A4, añade `--a4` (y `_A4` al nombre del archivo).
   - Si el plan no sigue el formato, el generador dice qué sección y qué falta. Con `--html` guarda también el HTML intermedio junto al PDF.
   - `build2.py` lee los apartados del plan por los títulos `##` (`## 01 · Tu estrategia`, `## 08 · Días especiales`…), las recetas (`### D1 · …`) y los bloques (`#### Miércoles…`). **Mantén en el plan los títulos y el formato de `plantilla_plan.md`.** Los títulos `###` sí se pueden reescribir: salen tal cual en el PDF.
-  - Recetas: cualquier sección `## NN · Nombre` con la línea `*Frase · elige 1 de N* · **≈ 800 kcal** · …` se pinta como toma, con cualquier número de recetas (2 por página). La palabra en *cursiva* del título de la portada va en la segunda línea.
-  - Días especiales: cada `###` es una página con su título, con hasta 3 bloques `####`. Si un bloque tiene viñetas de Proteína, Carbohidrato y Grasa, sale con el diseño de raciones.
+  - Recetas: cualquier sección `## NN · Nombre` con la línea `*Frase · elige 1 de N* · **≈ 800 kcal** · …` se pinta como toma, con cualquier número de recetas. La palabra en *cursiva* del título de la portada va en la segunda línea.
+  - Días especiales: cada `###` es un apartado con su título; en móvil, cada bloque `####` va en su página, y en A4, hasta 3 bloques por página. Si un bloque tiene viñetas de Proteína, Carbohidrato y Grasa, sale con el diseño de raciones.
   - Línea de datos de cada receta: `*Subtítulo* · 10 min · sartén · tupper · **803 kcal** · 60 P · 86 C · 22 G`.
   - El generador limpia la negrita a medias que dejan a veces las ediciones (`**75–8**0`).
-  - Ajusta el espaciado si algo se desborda, pero **nunca bajes el texto de 8 pt**.
+  - Ajusta el espaciado si algo se desborda, pero **nunca bajes el texto de 8 pt**. En móvil, evita páginas casi vacías (una nota o 3 líneas sueltas) y recetas partidas entre dos páginas.
   - Revisa visualmente todas las páginas antes de entregar.
 - **No uses la versión 2** (la editorial de oliva y crema con Instrument Serif). Ya está eliminada del generador.
 
@@ -213,6 +219,6 @@ Está en `personas/estado_clientes.md`, fuera de git porque tiene datos personal
 - [ ] Las kcal y los macros de las 4 opciones de cada toma cuadran entre sí y con el objetivo.
 - [ ] La lista de la compra, la preparación semanal y los intercambios encajan con las recetas actuales.
 - [ ] No queda nada dirigido a Eya ni frases con tono de IA.
-- [ ] Las referencias de página (barbacoa, guardias, intercambios…) son correctas.
+- [ ] Las referencias de página (barbacoa, guardias, intercambios…) son correctas: en móvil, los enlaces llevan al apartado correcto.
 - [ ] He revisado todas las páginas renderizadas.
 - [ ] Está guardado en la carpeta del cliente y hay commit en git.

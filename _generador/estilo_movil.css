@@ -1,0 +1,203 @@
+
+/* ===== Formato móvil (por defecto; --a4 lo desactiva) · se carga después de estilo.css =====
+   Página 100 × 216 mm (proporción de pantalla de móvil, 9:19,5), una sola columna.
+   El contenido fluye: cada apartado empieza en página nueva y, si no cabe, sigue en la siguiente.
+   Pie con marca, cliente y número de página en los márgenes de página. Texto nunca por debajo de 8 pt. */
+@page{size:100mm 216mm;margin:9mm 7.5mm 12mm;background:#FCFAF6;
+  @bottom-left{font-family:"DM Sans",sans-serif;font-size:8pt;color:#6B7A74;vertical-align:middle}
+  @bottom-right{font-family:"DM Sans",sans-serif;font-size:8pt;font-weight:700;color:#1E3A34;vertical-align:middle}}
+@page :first{background:#1E3A34;@bottom-left{content:none}@bottom-right{content:none}}
+body{font-size:10pt;line-height:1.45;background:#FCFAF6}
+.page{width:auto;height:auto;padding:0;overflow:visible;background:transparent;break-before:page;page-break-after:auto}
+.page:first-child{break-before:auto}
+.foot{display:none}
+h2{font-size:21pt}
+.hd{margin-bottom:4.5mm}
+.hd-k{font-size:8pt}
+.body{max-width:none;margin-bottom:4mm}
+.sub-h{font-size:13pt;margin:6mm 0 2.5mm;break-after:avoid}
+.note{font-size:9.5pt;padding:3mm 3.5mm;break-inside:avoid}
+.chip{font-size:8pt}
+a.xref{color:var(--t);font-weight:700;text-decoration:underline;text-underline-offset:1.5px}
+
+/* Portada */
+.p-cover{height:195mm;padding:0;background:var(--g);overflow:hidden}
+.cover{padding:0}
+.cover-top{font-size:7.5pt;flex-direction:column;align-items:flex-start;gap:2.5mm}
+.pill-l{font-size:8pt}
+.cover-art{right:-24mm;top:22mm;width:96mm;height:96mm}
+.cover-txt{left:0;right:0;bottom:2mm}
+.kicker{font-size:8pt;margin-bottom:2.5mm}
+.cover h1{font-size:40pt}
+.lead{font-size:10.5pt;max-width:none;margin-top:4mm}
+.cover-name{font-size:14pt;margin-top:6mm;padding-right:10mm}
+
+/* Estrategia */
+.stats{grid-template-columns:1fr 1fr;gap:2.5mm}
+.st{padding:3.5mm}
+.st b{font-size:19pt}
+.st span{font-size:8pt}
+.strat{flex-direction:column;gap:4mm;align-items:stretch}
+.donut{margin:0 auto}
+.mrow{font-size:9.5pt}
+.phases{grid-template-columns:1fr;gap:2mm}
+.ph{margin:0;border-top:0;border-left:3px solid var(--line);padding:2.5mm 3.5mm;break-inside:avoid}
+.ph.on{border-left-color:var(--t);border-radius:0 3mm 3mm 0}
+.ph-n{font-size:8pt}.ph-d,.ph-x{font-size:8.8pt}
+
+/* Cómo funciona */
+.blocks{grid-template-columns:1fr 1fr;gap:2.5mm;margin-bottom:5mm}
+.blk{padding:3.5mm}
+.blk em{font-size:8pt}
+.rules{grid-template-columns:1fr;gap:3.5mm}
+.rule{break-inside:avoid}
+.rule span{font-size:9.5pt}
+
+/* Semana: una fila por día */
+.weekm{display:grid;gap:1.5mm}
+.wd{display:grid;grid-template-columns:11mm 1fr;align-items:start;gap:2mm;background:#fff;border:1px solid var(--line);border-radius:3mm;padding:1.6mm 2.5mm;break-inside:avoid}
+.wd > b{font-family:"Fraunces",serif;font-size:12pt;color:var(--g);padding-top:.6mm}
+.wd > div{display:flex;flex-wrap:wrap;gap:1.3mm}
+.wd span{background:var(--s);border-radius:1.6mm;padding:.8mm 2mm;font-size:8.5pt;font-weight:700;color:var(--g);line-height:1.2}
+.wd span small{display:block;font-size:8pt;font-weight:400;color:var(--mute)}
+.wd span.tr{background:var(--g);color:var(--s)}.wd span.tr small{color:#C9D3CE}
+.wd span.hl{background:var(--t);color:#fff}.wd span.hl small{color:#F7DCD2}
+.cards3{grid-template-columns:1fr;gap:2mm;margin-top:4mm}
+.mini{padding:2.4mm 3.2mm;break-inside:avoid;display:grid;grid-template-columns:7mm 1fr;column-gap:1.5mm}
+.mini-i{grid-row:1/3;margin:0}
+.mini span{font-size:9.3pt}
+.tl{flex-direction:column;gap:0}
+.tl div{border-top:0;border-left:3px solid var(--v);padding:1mm 0 1mm 3mm;display:flex;gap:3mm;align-items:baseline}
+.tl div.on{border-left-color:var(--t)}
+.tl b{font-size:11pt;min-width:24mm}
+.tl span{font-size:9.5pt;color:var(--ink)}
+
+/* Recetas: una por bloque, ingredientes y pasos uno debajo de otro */
+.p-rec{padding-top:0}
+.mh{flex-wrap:wrap;padding:4mm;gap:3mm;border-radius:3.5mm}
+.mh h2,.p-rec .mh h2{font-size:19pt}
+.mh p{font-size:8.5pt}
+.mh-i{width:11mm;height:11mm}
+.mh-t{margin-left:0;text-align:left;width:100%;border-top:1px solid rgba(243,237,227,.2);padding-top:2mm;display:flex;gap:3mm;align-items:baseline}
+.mh-t b{font-size:14pt}
+.mh-t span{font-size:8.5pt}
+.mh2{display:none}
+.p-rec .rc,.rc{padding:3.5mm 3.8mm;margin-bottom:4mm;border-radius:3.5mm}
+.p-rec .rc{break-before:page}
+.rc-ing li,.rc-st li,.tip{break-inside:avoid}
+.rc h4{break-after:avoid}
+.rc header{gap:2.5mm}
+.rc-id{font-size:10pt}
+.rc h3{font-size:14pt}
+.rc-tt p,.p-rec .rc-tt p{font-size:8.8pt}
+.rc-ring{width:50px;height:50px}.rc-ring svg{width:50px;height:50px}
+.rc-ring b{font-size:10.5pt}.rc-ring span{font-size:6pt}
+.rc-mac,.p-rec .rc-mac{flex-wrap:wrap;gap:1mm 3.5mm;font-size:8.5pt}
+.rc-body{grid-template-columns:1fr;gap:3.5mm}
+.rc h4{font-size:8pt}
+.rc-ing li,.p-rec .rc-ing li{font-size:9.8pt;padding:.9mm 0}
+.rc-ing li em,.p-rec .rc-ing li em{font-size:8pt}
+.rc-ing li{grid-template-columns:1fr auto}
+.rc-ing li span{grid-column:1}.rc-ing li em,.p-rec .rc-ing li em{grid-column:1;grid-row:2;margin-top:-.3mm}
+.rc-ing li b{grid-row:1/3;align-self:center}
+.rc-st ol,.p-rec .rc-st ol{font-size:9.8pt}
+.tip,.p-rec .tip{font-size:9pt;padding:2.2mm 2.8mm}
+
+/* Días especiales */
+.p-esp .sp,.sp{margin-bottom:4mm;break-inside:auto}
+.sp-h{flex-wrap:wrap;padding:3mm 3.5mm;gap:2mm}
+.sp-h b{font-size:12.5pt}
+.sp-h{break-after:avoid}
+.sp-h span{margin-left:0;width:100%;text-align:left;max-width:none;font-size:8.5pt}
+.sp-g,.sp-g2,.p-esp .sp-g,.hand{grid-template-columns:1fr;gap:2.5mm;padding:2.6mm 3.5mm 3mm}
+.sp-g > div,.hd1{break-inside:avoid}
+.sp p,.p-esp .sp p,.hd1 p{font-size:9.5pt}
+.hd1{display:grid;grid-template-columns:9mm 1fr;column-gap:2.5mm}
+.hd1 .hb{grid-row:1/3}
+.hd1 > b{margin:0 0 .5mm}
+.p-esp .note{margin-top:3mm}
+
+/* Suplementos: cada fila de la tabla pasa a tarjeta */
+.sup,.p-sup .sup{display:block;font-size:9.3pt}
+.sup thead{display:none}
+.sup tbody{display:grid;gap:2.5mm}
+.sup tr{display:grid;grid-template-columns:1fr auto;background:#fff;border:1px solid var(--line);border-radius:3mm;padding:2.5mm 3.2mm;break-inside:avoid}
+.sup td,.p-sup .sup td{padding:0;border:0}
+.sup td:nth-child(3){grid-column:1/3;margin-top:1.2mm;padding-top:1.2mm;border-top:1px dashed var(--line)}
+.sup td small,.p-sup .sup td small{font-size:8pt}
+.sup td.dose{text-align:right;padding-left:2mm;white-space:normal;max-width:30mm}
+.sday{grid-template-columns:1fr 1fr;gap:2.5mm}
+.sday div,.p-sup .sday div{padding:3mm;break-inside:avoid}
+.sday span{font-size:8.8pt}
+.p-sup .note{font-size:9.3pt}
+
+/* Intercambios */
+.exg{grid-template-columns:1fr;gap:3.5mm}
+.ex{break-inside:avoid}
+.ex li{font-size:9.5pt;padding:1mm 0}
+.ex ul{padding:1.5mm 3.5mm 2mm}
+.p-int .note{margin-top:3.5mm}
+
+/* Compra */
+.shop{column-count:1}
+.sl li{font-size:9.3pt;padding:1mm 0}
+.sl li small{display:block;margin-left:0;font-size:8pt}
+.sl li b{font-size:9.3pt}
+.sl h4{font-size:8pt;break-after:avoid}
+.sl{break-inside:auto;margin-bottom:4mm}
+.sl li{break-inside:avoid}
+
+/* Seguimiento */
+.trk{grid-template-columns:1fr;gap:2.5mm}
+.tk,.p-seg .tk{padding:3mm 3.5mm;break-inside:avoid}
+.tk p,.p-seg .tk p{font-size:9.5pt}
+.expl li,.p-seg .expl li{font-size:9.3pt;break-inside:avoid;padding:1.6mm 3mm}
+.rev div,.p-seg .rev div{grid-template-columns:7mm 1fr;font-size:9.3pt;break-inside:avoid}
+.rev span{grid-column:2}
+.p-seg .end,.end{position:static;margin-top:4mm;padding:4mm 5mm;break-inside:avoid}
+.p-seg .sub-h{margin:5mm 0 2mm}
+.end-q,.p-seg .end-q{font-size:13pt}
+
+/* Recetas: cabecera compacta para que cada receta quepa en una página */
+.rc header{display:grid;grid-template-columns:auto 1fr auto;column-gap:2.5mm;align-items:start}
+.rc-tt{display:contents}
+.rc-id{grid-column:1;grid-row:1}
+.rc h3{grid-column:2;grid-row:1;align-self:center}
+.rc-tt p,.p-rec .rc-tt p{grid-column:2;grid-row:2;margin:.3mm 0 0}
+.rc-ring{grid-column:3;grid-row:1/3}
+.rc .chips{grid-column:1/4;grid-row:3;margin-top:1.8mm}
+.rc .chip{margin-bottom:0}
+.rc-mac,.p-rec .rc-mac{flex-wrap:nowrap;gap:2.5mm;font-size:8pt;white-space:nowrap;padding:1.8mm 0 2mm;margin-bottom:2.5mm}
+.rc-ing li span{grid-column:1;grid-row:1}
+.rc-ing li,.p-rec .rc-ing li{line-height:1.3;padding:.7mm 0;font-size:9.5pt}
+.rc-st ol,.p-rec .rc-st ol{font-size:9.5pt}
+.rc-st li{margin-bottom:1.2mm}
+.rc-body{gap:3mm}
+.rc-tt p,.p-rec .rc-tt p{grid-column:1/3;grid-row:2;margin:1mm 0 0;text-align:left}
+.rc h3{font-size:13.5pt}
+.rc-ing li,.p-rec .rc-ing li{display:block}
+.rc-ing li b{float:right;margin-left:2mm}
+.rc-ing li em,.p-rec .rc-ing li em{display:inline;margin:0 0 0 1.5mm}
+.tip,.p-rec .tip{font-size:8.6pt;padding:1.8mm 2.6mm;margin-top:2mm;line-height:1.35}
+.rc-st ol,.p-rec .rc-st ol{font-size:9.3pt}
+
+/* Portada de cada toma: índice de opciones, cada una enlaza a su receta */
+.ixl{display:grid;gap:2.5mm}
+a.ix{display:grid;grid-template-columns:auto 1fr auto;gap:3mm;align-items:center;background:#fff;border:1px solid var(--line);border-radius:3mm;padding:3mm 3.5mm;text-decoration:none;color:var(--ink)}
+.ix .rc-id{margin:0}
+.ix-t b{display:block;font-family:"Fraunces",serif;font-size:12pt;font-weight:600;color:var(--g);line-height:1.15}
+.ix-t em{display:block;font-size:8.5pt;color:var(--mute);margin-top:.5mm}
+.ix-k{font-family:"Fraunces",serif;font-size:13pt;color:var(--t);text-align:right;line-height:1}
+.ix-k small{display:block;font-family:"DM Sans",sans-serif;font-size:8pt;color:var(--mute)}
+
+/* Ajustes para evitar páginas casi vacías */
+.ex li{padding:.6mm 0;font-size:9.3pt}
+.tk,.p-seg .tk{display:grid;grid-template-columns:8mm 1fr;column-gap:2.5mm;align-items:center}
+.tk-n{margin:0;grid-row:1/3;align-self:start}
+.tk p{grid-column:2}
+.sp p,.p-esp .sp p,.hd1 p{font-size:9.3pt;line-height:1.4}
+.mrow{break-inside:avoid}
+.p-esp .sp + .sp{break-before:page}
+.expl{gap:1.2mm}.expl li,.p-seg .expl li{padding:1.1mm 3mm}
+.p-seg .rev div{padding-bottom:1.5mm}
+.rc-ring b{font-size:9.5pt;letter-spacing:-.02em}
