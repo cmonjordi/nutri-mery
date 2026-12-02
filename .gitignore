@@ -17,3 +17,5 @@ personas/
 # Web de anamnesis generada para Vercel (sh web/build.sh)
 public/
 .vercel/
+.vercel
+.env*
