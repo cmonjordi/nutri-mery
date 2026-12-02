@@ -4,20 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anamnesis · Eya Sales</title>
+<link rel="stylesheet" href="comun.css">
 <style>
-  @font-face { font-family: "Fraunces"; src: url(fuentes/fraunces.woff2) format("woff2"); font-weight: 100 900; }
-  @font-face { font-family: "Fraunces"; src: url(fuentes/fraunces-italic.woff2) format("woff2"); font-weight: 100 900; font-style: italic; }
-  @font-face { font-family: "DM Sans"; src: url(fuentes/dm-sans.woff2) format("woff2"); font-weight: 100 1000; }
-  :root {
-    --bosque: #1E3A34; --arena: #F3EDE3; --papel: #FCFAF6; --terracota: #C8664A;
-    --mostaza: #E2A93B; --salvia: #8FA89B; --tinta: #22302C; --linea: #E4DccF;
-    --suave: #5E6B66;
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
-  body { margin: 0; background: var(--arena); color: var(--tinta); font: 15px/1.5 "DM Sans", system-ui, sans-serif; }
-  button, input, textarea, select { font: inherit; color: inherit; }
-
   header {
     position: sticky; top: 0; z-index: 10; background: var(--bosque); color: var(--papel);
     display: flex; align-items: center; gap: 16px; padding: 12px 24px; flex-wrap: wrap;
@@ -77,40 +65,8 @@
   .filtros input[type=search]:focus { outline: none; border-color: var(--salvia); }
   .filtros label { display: flex; gap: 6px; align-items: center; color: var(--suave); cursor: pointer; }
   .filtros input[type=checkbox] { accent-color: var(--bosque); }
-  [hidden] { display: none !important; }
   .campo > label small { font-weight: 400; color: var(--suave); }
-  textarea, input[type=text] {
-    width: 100%; border: 1px solid var(--linea); background: #fff; border-radius: 10px;
-    padding: 9px 12px; resize: none; overflow: hidden; min-height: 40px; line-height: 1.45;
-    transition: border-color .15s, box-shadow .15s;
-  }
-  textarea:focus, input[type=text]:focus { outline: none; border-color: var(--salvia); box-shadow: 0 0 0 3px rgba(143,168,155,.25); }
   .campo.lleno > label::before { content: "●"; color: var(--salvia); margin-right: 6px; font-size: 10px; vertical-align: 2px; }
-  textarea::placeholder, input::placeholder { color: #9AA39F; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
-  .chip {
-    border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); border-radius: 999px;
-    padding: 3px 11px; font-size: 13px; cursor: pointer; line-height: 1.4; transition: background .12s, border-color .12s;
-  }
-  .chip:hover { border-color: var(--salvia); }
-  .chip.on { background: var(--bosque); border-color: var(--bosque); color: var(--papel); }
-  .con-calendario { display: flex; gap: 8px; align-items: flex-start; }
-  .calendario { flex: none; width: 44px; height: 40px; border: 1px solid var(--linea); border-radius: 10px; background: #fff; padding: 0 10px; color: transparent; cursor: pointer; }
-  .calendario::-webkit-datetime-edit { display: none; }
-  .calendario::-webkit-calendar-picker-indicator { margin: 0; cursor: pointer; opacity: .7; }
-  .escalas { margin-top: 8px; display: grid; gap: 5px; }
-  .escala { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-  .escala span { font-size: 13px; color: var(--suave); min-width: 78px; }
-  .escala button, .veces button {
-    border: 1px solid var(--linea); background: #fff; border-radius: 8px; min-width: 30px; height: 28px; padding: 0 6px;
-    font-size: 13px; cursor: pointer; color: var(--tinta);
-  }
-  .escala button:hover, .veces button:hover { border-color: var(--salvia); }
-  .escala button.on, .veces button.on { background: var(--terracota); border-color: var(--terracota); color: #fff; }
-  .veces { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; }
-  .veces .num { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--suave); margin-left: 6px; font-weight: 400; }
-  .veces input[type=number] { width: 52px; height: 28px; border: 1px solid var(--linea); border-radius: 8px; padding: 0 6px; background: #fff; }
-  .veces input[type=number]:disabled { opacity: .45; }
   .nota { color: var(--suave); font-size: 14px; border-left: 3px solid var(--mostaza); padding: 2px 0 2px 12px; margin: 4px 0 16px; }
   .subtitulo { font-weight: 600; margin: 8px 0 10px; }
   .subtitulo small { font-weight: 400; color: var(--suave); }
@@ -126,6 +82,12 @@
   dialog { border: 0; border-radius: 18px; padding: 0; width: min(820px, 92vw); max-height: 86vh; background: var(--papel); }
   dialog::backdrop { background: rgba(30,58,52,.45); }
   dialog .cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--bosque); color: var(--papel); }
+  dialog .cuerpo { padding: 18px 20px; overflow: auto; max-height: calc(86vh - 60px); }
+  dialog .cuerpo textarea { overflow: auto; resize: vertical; font: 13px/1.5 ui-monospace, Menlo, monospace; }
+  dialog .pie { display: flex; justify-content: flex-end; margin-top: 14px; }
+  .conflicto { border-top: 1px solid var(--linea); padding: 12px 0; }
+  .conflicto p { margin: 4px 0; font-size: 14px; white-space: pre-wrap; }
+  .conflicto select { margin-top: 6px; border: 1px solid var(--linea); border-radius: 999px; padding: 5px 12px; background: #fff; color: var(--tinta); min-width: 0; }
   dialog pre { margin: 0; padding: 20px; overflow: auto; max-height: calc(86vh - 60px); font: 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
 
   .nota-rapida {
@@ -135,10 +97,6 @@
   .nota-rapida input[type=text] { border-color: transparent; }
   .nota-rapida button { justify-self: start; border: 0; background: none; color: var(--mostaza); font-size: 12.5px; cursor: pointer; padding: 0 4px; }
   .nota-rapida button:hover { text-decoration: underline; }
-  .aviso { position: fixed; bottom: 22px; left: 40%; transform: translateX(-50%) translateY(120px); background: var(--bosque); color: var(--papel); padding: 12px 20px; border-radius: 12px; transition: transform .25s; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
-  .aviso.ver { transform: translateX(-50%) translateY(0); }
-  .aviso.error { background: var(--terracota); }
-
   @media (max-width: 860px) {
     .marco { grid-template-columns: 1fr; }
     nav { display: none; }
@@ -155,7 +113,8 @@
     <button class="btn claro" id="carpeta" hidden>Elegir carpeta personas</button>
     <label for="cliente">Cliente</label>
     <select id="cliente"></select>
-    <button class="btn claro" id="abrirMd" title="Abrir un anamnesis.md">Abrir .md</button>
+    <button class="btn claro" id="abrirMd" title="Abrir un anamnesis.md (también el que manda el cliente)">Abrir .md</button>
+    <button class="btn claro" id="pegar" title="Pegar el texto que te ha mandado el cliente">Pegar respuestas</button>
     <button class="btn claro" id="ver" disabled>Ver .md</button>
     <button class="btn principal" id="guardar" disabled>Guardar</button>
   </div>
@@ -177,6 +136,22 @@
 <dialog id="vista">
   <div class="cab"><strong>anamnesis.md</strong><button class="btn" id="cerrar">Cerrar</button></div>
   <pre id="vistaTexto"></pre>
+</dialog>
+<dialog id="pegarDlg">
+  <div class="cab"><strong>Pegar respuestas del cliente</strong><button class="btn" id="pegarCancelar">Cerrar</button></div>
+  <div class="cuerpo">
+    <p>Pega aquí el texto que te ha mandado el cliente desde <b>/cliente</b> (o cualquier anamnesis.md). Si tienes un cliente abierto, se añade a lo que ya hay sin borrar nada.</p>
+    <textarea id="pegado" rows="12" placeholder="# Anamnesis · …"></textarea>
+    <div class="pie"><button class="btn principal" id="pegarOk">Añadir respuestas</button></div>
+  </div>
+</dialog>
+<dialog id="conflictos">
+  <div class="cab"><strong>Respuestas distintas</strong></div>
+  <div class="cuerpo">
+    <p>En estas preguntas ya tenías algo escrito y el cliente ha contestado otra cosa. Elige qué hacer con cada una:</p>
+    <div id="conflictosLista"></div>
+    <div class="pie"><button class="btn principal" id="conflictosOk">Aplicar</button></div>
+  </div>
 </dialog>
 <div class="nota-rapida" id="nota" hidden>
   <input type="text" id="notaTexto" placeholder="Nota rápida (Enter para apuntar)" autocomplete="off" aria-label="Nota rápida">

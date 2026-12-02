@@ -36,6 +36,8 @@ class Manejador(BaseHTTPRequestHandler):
 
     def do_GET(self):
         ruta = unquote(urlparse(self.path).path).lstrip("/") or "index.html"
+        if ruta.rstrip("/") == "cliente":  # como en Vercel (cleanUrls): /cliente → cliente.html
+            ruta = "cliente.html"
         f = ARCHIVOS.get(ruta) or (WEB / ruta)
         if ruta not in ARCHIVOS and (".." in ruta or not f.is_file()):
             self.send_error(404)

@@ -4,6 +4,7 @@
   "installCommand": "npm ci --prefix _generador",
   "buildCommand": "sh web/build.sh",
   "outputDirectory": "public",
+  "cleanUrls": true,
   "headers": [
     {
       "source": "/(.*)",

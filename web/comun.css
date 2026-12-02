@@ -1,0 +1,50 @@
+/* Estilos comunes de la web de Eya (index.html) y la del cliente (cliente.html). */
+@font-face { font-family: "Fraunces"; src: url(fuentes/fraunces.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Fraunces"; src: url(fuentes/fraunces-italic.woff2) format("woff2"); font-weight: 100 900; font-style: italic; }
+@font-face { font-family: "DM Sans"; src: url(fuentes/dm-sans.woff2) format("woff2"); font-weight: 100 1000; }
+:root {
+  --bosque: #1E3A34; --arena: #F3EDE3; --papel: #FCFAF6; --terracota: #C8664A;
+  --mostaza: #E2A93B; --salvia: #8FA89B; --tinta: #22302C; --linea: #E4DccF;
+  --suave: #5E6B66;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+body { margin: 0; background: var(--arena); color: var(--tinta); font: 15px/1.5 "DM Sans", system-ui, sans-serif; }
+button, input, textarea, select { font: inherit; color: inherit; }
+
+textarea, input[type=text] {
+  width: 100%; border: 1px solid var(--linea); background: #fff; border-radius: 10px;
+  padding: 9px 12px; resize: none; overflow: hidden; min-height: 40px; line-height: 1.45;
+  transition: border-color .15s, box-shadow .15s;
+}
+textarea:focus, input[type=text]:focus { outline: none; border-color: var(--salvia); box-shadow: 0 0 0 3px rgba(143,168,155,.25); }
+textarea::placeholder, input::placeholder { color: #9AA39F; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.chip {
+  border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); border-radius: 999px;
+  padding: 3px 11px; font-size: 13px; cursor: pointer; line-height: 1.4; transition: background .12s, border-color .12s;
+}
+.chip:hover { border-color: var(--salvia); }
+.chip.on { background: var(--bosque); border-color: var(--bosque); color: var(--papel); }
+.con-calendario { display: flex; gap: 8px; align-items: flex-start; }
+.calendario { flex: none; width: 44px; height: 40px; border: 1px solid var(--linea); border-radius: 10px; background: #fff; padding: 0 10px; color: transparent; cursor: pointer; }
+.calendario::-webkit-datetime-edit { display: none; }
+.calendario::-webkit-calendar-picker-indicator { margin: 0; cursor: pointer; opacity: .7; }
+.escalas { margin-top: 8px; display: grid; gap: 5px; }
+.escala { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.escala span { font-size: 13px; color: var(--suave); min-width: 78px; }
+.escala button, .veces button {
+  border: 1px solid var(--linea); background: #fff; border-radius: 8px; min-width: 30px; height: 28px; padding: 0 6px;
+  font-size: 13px; cursor: pointer; color: var(--tinta);
+}
+.escala button:hover, .veces button:hover { border-color: var(--salvia); }
+.escala button.on, .veces button.on { background: var(--terracota); border-color: var(--terracota); color: #fff; }
+.veces { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; }
+.veces .num { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--suave); margin-left: 6px; font-weight: 400; }
+.veces input[type=number] { width: 52px; height: 28px; border: 1px solid var(--linea); border-radius: 8px; padding: 0 6px; background: #fff; }
+.veces input[type=number]:disabled { opacity: .45; }
+.aviso { position: fixed; bottom: 22px; left: 40%; transform: translateX(-50%) translateY(120px); background: var(--bosque); color: var(--papel); padding: 12px 20px; border-radius: 12px; transition: transform .25s; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.aviso.ver { transform: translateX(-50%) translateY(0); }
+.aviso.error { background: var(--terracota); }
+
+[hidden] { display: none !important; }

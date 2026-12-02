@@ -1,4 +1,6 @@
 import { esquema as leerEsquema, leerRespuestas, generarMd, respuestasPorDefecto, nombreBonito, nombreCarpetaValido } from "./anamnesis.js";
+import { SEP, escribirEn, alternarOpcion, chips, calendario, escalas, frecuencia, botonesNo, opcionesDe, filasDe,
+         valorInicial, contextoDe, noAplicaSi } from "./controles.js";
 
 // Dos formas de guardar:
 //  · Chrome, Brave o Edge en el ordenador: se elige una vez la carpeta `personas/` y la web
@@ -108,144 +110,6 @@ function areaTexto(clave, valor, placeholder = "") {
   requestAnimationFrame(() => crecer(t));
   return t;
 }
-// Opciones rápidas: cada chip se añade al texto (separado por « · ») y, si ya está, se quita.
-const SEP = " · ";
-const trozos = v => String(v || "").split(/\s*·\s*/).map(x => x.trim()).filter(Boolean);
-const igual = (a, b) => a.localeCompare(b, "es", { sensitivity: "base" }) === 0;
-function alternarOpcion(valor, opcion) {
-  const t = trozos(valor);
-  const i = t.findIndex(x => igual(x, opcion));
-  if (i >= 0) t.splice(i, 1); else t.push(opcion);
-  return t.join(SEP);
-}
-function escribirEn(t, valor) {
-  t.value = valor;
-  t.dispatchEvent(new Event("input", { bubbles: true }));
-}
-function chips(opciones, t, unica = false) {
-  const fila = document.createElement("div"); fila.className = "chips";
-  const marcar = () => {
-    const t0 = trozos(t.value);
-    fila.querySelectorAll("button").forEach(b => b.classList.toggle("on", t0.some(x => igual(x, b.textContent))));
-  };
-  for (const o of opciones) {
-    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = o;
-    b.tabIndex = -1;
-    b.onmousedown = e => e.preventDefault(); // que el foco siga en el cuadro de texto
-    b.onclick = () => { escribirEn(t, unica ? (igual(t.value.trim(), o) ? "" : o) : alternarOpcion(t.value, o)); t.focus(); };
-    fila.append(b);
-  }
-  t.addEventListener("input", marcar);
-  marcar();
-  return fila;
-}
-// ---------------------------------------------------------------- campos especiales
-const dos = n => String(n).padStart(2, "0");
-const aTexto = d => `${dos(d.getDate())}-${dos(d.getMonth() + 1)}-${d.getFullYear()}`;   // dd-mm-aaaa
-const aISO = d => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
-const RE_FECHA = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/;
-function leerFecha(v) {
-  const m = String(v || "").match(RE_FECHA);
-  if (!m) return null;
-  const d = new Date(+m[3], m[2] - 1, +m[1]);
-  return isNaN(d) || d.getDate() !== +m[1] ? null : d;
-}
-const hoy = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-function proximoLunes() { const d = hoy(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return d; }
-function edadEn(nac, ref = hoy()) {
-  let e = ref.getFullYear() - nac.getFullYear();
-  if (ref.getMonth() < nac.getMonth() || (ref.getMonth() === nac.getMonth() && ref.getDate() < nac.getDate())) e--;
-  return e;
-}
-const textoEdad = d => `${aTexto(d)} · ${edadEn(d)} años`;
-const valorInicial = tipo => tipo === "fecha-hoy" ? aTexto(hoy()) : tipo === "fecha-lunes" ? aTexto(proximoLunes()) : "";
-
-// Calendario al lado del cuadro: escribe la fecha (o fecha y edad) y deja el resto del texto.
-function calendario(tipo, t) {
-  const c = document.createElement("input"); c.type = "date"; c.className = "calendario";
-  c.title = tipo === "edad" ? "Elegir la fecha de nacimiento (calcula la edad)" : "Elegir en el calendario";
-  const sinc = () => { const d = leerFecha(t.value); c.value = d ? aISO(d) : ""; };
-  c.onchange = () => {
-    if (!c.value) return;
-    const [a, m, d] = c.value.split("-").map(Number), f = new Date(a, m - 1, d);
-    const nuevo = tipo === "edad" ? textoEdad(f) : aTexto(f);
-    const resto = t.value.replace(tipo === "edad" ? /^\s*\d{1,2}[-/.]\d{1,2}[-/.]\d{4}(\s*·\s*\d+\s*años)?/ : RE_FECHA, "").replace(/^\s*·\s*/, "").trim();
-    escribirEn(t, resto && !RE_FECHA.test(resto) ? `${nuevo}${SEP}${resto}` : nuevo);
-  };
-  t.addEventListener("input", sinc); sinc();
-  return c;
-}
-
-// Escalas: botones 1–10 (o 1–5) que escriben «7/10»; con filas, «Desayuno 7/10 · Comida 5/10…».
-function escalas(max, filas, t) {
-  const caja = document.createElement("div"); caja.className = "escalas";
-  const reDe = f => new RegExp(`^${f ? f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s+" : ""}(\\d+)\\s*/\\s*${max}$`, "i");
-  const pintarFila = f => {
-    const fila = document.createElement("div"); fila.className = "escala";
-    if (f) { const e = document.createElement("span"); e.textContent = f; fila.append(e); }
-    for (let n = 1; n <= max; n++) {
-      const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.tabIndex = -1;
-      b.onmousedown = e => e.preventDefault();
-      b.onclick = () => {
-        const t0 = trozos(t.value), re = reDe(f), i = t0.findIndex(x => re.test(x));
-        const nuevo = `${f ? f + " " : ""}${n}/${max}`;
-        if (i >= 0) { if (+t0[i].match(re)[1] === n) t0.splice(i, 1); else t0[i] = nuevo; }
-        else {
-          // Detrás de la última puntuación de otra fila (para que queden juntas), o al principio.
-          let j = -1;
-          t0.forEach((x, k) => { if (new RegExp(`\\d+\\s*/\\s*${max}$`).test(x)) j = k; });
-          t0.splice(j + 1, 0, nuevo);
-        }
-        escribirEn(t, t0.join(SEP));
-      };
-      fila.append(b);
-    }
-    caja.append(fila);
-    return () => {
-      const v = trozos(t.value).map(x => x.match(reDe(f))).find(Boolean);
-      fila.querySelectorAll("button").forEach(b => b.classList.toggle("on", !!v && +v[1] === +b.textContent));
-    };
-  };
-  const marcas = (filas.length ? filas : [""]).map(pintarFila);
-  const marcar = () => marcas.forEach(m => m());
-  t.addEventListener("input", marcar); marcar();
-  return caja;
-}
-
-// Frecuencia de consumo: Nunca · Mes · Semana · Día + número de veces; el texto de detrás son los alimentos.
-const RE_VECES = /^(nunca|(\d+)\s*\/\s*(mes|semana|día|dia))$/i;
-function frecuencia(t) {
-  const caja = document.createElement("div"); caja.className = "veces";
-  const num = document.createElement("input"); num.type = "number"; num.min = 1; num.max = 99; num.value = 1; num.title = "Veces";
-  const botones = ["Nunca", "Mes", "Semana", "Día"].map(p => {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = p; b.tabIndex = -1;
-    b.onmousedown = e => e.preventDefault();
-    b.onclick = () => poner(b.classList.contains("on") ? null : p);
-    return b;
-  });
-  const actual = () => { const t0 = trozos(t.value); return t0.length && RE_VECES.test(t0[0]) ? t0[0].match(RE_VECES) : null; };
-  function poner(p) {
-    const t0 = trozos(t.value);
-    if (actual()) t0.shift();
-    if (p) t0.unshift(p === "Nunca" ? "Nunca" : `${Math.max(1, +num.value || 1)}/${p.toLowerCase()}`);
-    escribirEn(t, t0.join(SEP));
-  }
-  const PERIODO = { mes: "Mes", semana: "Semana", "día": "Día", dia: "Día" };
-  num.oninput = () => { const m = actual(); if (m?.[3]) poner(PERIODO[m[3].toLowerCase()]); };
-  const marcar = () => {
-    const m = actual(), p = !m ? "" : m[2] ? m[3].toLowerCase().replace("dia", "día") : "nunca";
-    botones.forEach(b => b.classList.toggle("on", b.textContent.toLowerCase() === p));
-    if (m?.[2]) num.value = m[2];
-    num.disabled = !m?.[2];
-  };
-  t.addEventListener("input", marcar); marcar();
-  const veces = document.createElement("label"); veces.className = "num"; veces.append(num, " veces");
-  caja.append(...botones, veces);
-  return caja;
-}
-
-const opcionesDe = nodo => (nodo.meta?.opciones || "").split("|").map(x => x.trim()).filter(Boolean);
-
 function campo(id, etiqueta, area) {
   const c = document.createElement("div"); c.className = "campo"; c.dataset.campo = "1";
   area.id = id;
@@ -255,31 +119,13 @@ function campo(id, etiqueta, area) {
   return c;
 }
 
-// «No» / «No aplica» de un clic (si ya está escrito, lo quita).
-function botonesNo(t) {
-  const d = document.createElement("div"); d.className = "rapidos";
-  for (const o of ["No", "No aplica"]) {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = o; b.tabIndex = -1;
-    b.onmousedown = e => e.preventDefault();
-    b.onclick = () => { escribirEn(t, alternarOpcion(t.value, o)); t.focus(); };
-    d.append(b);
-  }
-  return d;
-}
-
 // ---------------------------------------------------------------- qué se ve
 // Lo que no aplica (según sexo y edad) se oculta, salvo con «Mostrar todo». Se sigue guardando vacío.
 function contexto() {
   const v = sel => document.querySelector(`[data-dato="${sel}"] textarea`)?.value || "";
-  const hombre = /^\s*(hombre|var[oó]n|masculino|h)\b/i.test(v("sexo"));
-  const tn = v("edad"), m = tn.match(/(\d+)\s*años/), f = leerFecha(tn);
-  const edad = m ? +m[1] : f ? edadEn(f) : null;
-  return { hombre, adulto: edad !== null && edad >= 18 };
+  return contextoDe(v("sexo"), v("edad"));
 }
-function noAplica(c, ctx) {
-  const si = c.dataset.si;
-  return (si === "mujer" && ctx.hombre) || (si === "menor" && ctx.adulto);
-}
+const noAplica = (c, ctx) => noAplicaSi(c.dataset.si, ctx);
 function filtrar() {
   const ctx = contexto();
   const todo = $("#mostrarTodo")?.checked, vacias = $("#soloVacias")?.checked;
@@ -369,7 +215,7 @@ function pintar() {
         t.replaceWith(f); f.append(t, calendario(tipo, t));
       }
       const esc = tipo.match(/^escala-(\d+)$/);
-      if (esc) c.append(escalas(+esc[1], (nodo.meta?.filas || "").split("|").map(x => x.trim()).filter(Boolean), t));
+      if (esc) c.append(escalas(+esc[1], filasDe(nodo), t));
       const ops = opcionesDe(nodo);
       if (ops.length) c.append(chips(ops, t, tipo === "sexo"));
       c.prepend(botonesNo(t));
@@ -495,15 +341,83 @@ $("#abrirMd").onclick = () => $("#archivo").click();
 $("#archivo").onchange = async e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
-  if (cambios && !confirm("Hay cambios sin guardar. ¿Abrir otro archivo igualmente?")) return;
-  const texto = await f.text();
+  importar(await f.text(), f.name);
+};
+
+// «Pegar respuestas»: el texto que copia el cliente en /cliente (o cualquier anamnesis.md).
+$("#pegar").onclick = () => { $("#pegado").value = ""; $("#pegarDlg").showModal(); $("#pegado").focus(); };
+$("#pegarCancelar").onclick = () => $("#pegarDlg").close();
+$("#pegarOk").onclick = () => {
+  const texto = $("#pegado").value;
+  if (!texto.trim()) return;
+  $("#pegarDlg").close();
+  importar(texto, "texto pegado");
+};
+
+// Con un cliente abierto, se combinan las respuestas con lo que ya hay; si no, se abre como antes.
+function importar(texto, origen) {
+  if (cliente && confirm(`¿Añadir estas respuestas a la anamnesis de ${cliente} que tienes abierta?\n\nNo se borra nada de lo que ya hay. (Cancelar = abrirla como otro cliente)`)) {
+    return combinar(leerRespuestas(texto, esquema), origen);
+  }
+  if (cambios && !confirm("Hay cambios sin guardar. ¿Abrir otra anamnesis igualmente?")) return;
   const titulo = texto.match(/^# Anamnesis · (.+)$/m)?.[1];
-  const propuesto = titulo ? titulo.trim().toLowerCase() : "";
+  const propuesto = titulo && !/^sin nombre$/i.test(titulo.trim()) ? titulo.trim().toLowerCase() : "";
   const escrito = prompt("¿De qué cliente es? (nombre de su carpeta)", propuesto);
   if (!escrito) return;
-  try { const v = nombreCarpetaValido(escrito); asegurarOpcion(v); abrir(v, texto, f.name); }
+  try { const v = nombreCarpetaValido(escrito); asegurarOpcion(v); abrir(v, texto, origen); }
   catch (err) { aviso(err.message, true); }
-};
+}
+
+const lineas = v => String(v || "").split("\n").map(x => x.trim()).filter(Boolean);
+function combinar(nuevas, origen) {
+  const def = respuestasPorDefecto(esquema), conflictos = [];
+  let anadidas = 0;
+  for (const n of esquema) {
+    if (!n.clave || !(n.clave in nuevas)) continue;
+    if (n.tipo === "checklist") {
+      const ya = (respuestas[n.clave] ||= []);
+      for (const it of nuevas[n.clave]) if (!ya.some(x => x.texto.trim() === it.texto.trim())) { ya.push(it); anadidas++; }
+      continue;
+    }
+    const mia = String(respuestas[n.clave] ?? "").trim(), suya = String(nuevas[n.clave] ?? "").trim();
+    if (!suya || mia === suya) continue;
+    if (!mia || mia === String(def[n.clave] ?? "").trim()) { respuestas[n.clave] = suya; anadidas++; continue; }
+    if (n.tipo === "lista") {
+      const ya = lineas(mia), extra = lineas(suya).filter(x => !ya.includes(x));
+      if (extra.length) { respuestas[n.clave] = [...ya, ...extra].join("\n"); anadidas++; }
+      continue;
+    }
+    conflictos.push({ n, mia, suya });
+  }
+  const terminar = () => {
+    pintar(); marcarCambio(true);
+    aviso(`Añadidas ${anadidas} respuestas${origen ? " (" + origen + ")" : ""}. Revisa y guarda.`);
+  };
+  if (!conflictos.length) return terminar();
+  // Conflictos: por defecto se juntan las dos respuestas; se puede elegir otra cosa en cada una.
+  const lista = $("#conflictosLista"); lista.innerHTML = "";
+  for (const c of conflictos) {
+    const d = document.createElement("div"); d.className = "conflicto";
+    const h = document.createElement("strong"); h.textContent = c.n.etiqueta;
+    const a = document.createElement("p"); a.innerHTML = "<b>Lo tuyo:</b> "; a.append(c.mia);
+    const b = document.createElement("p"); b.innerHTML = "<b>Del cliente:</b> "; b.append(c.suya);
+    const s = document.createElement("select");
+    s.append(new Option("Juntar las dos", "juntar"), new Option("Mantener lo mío", "mia"), new Option("Usar lo del cliente", "suya"));
+    c.sel = s;
+    d.append(h, a, b, s); lista.append(d);
+  }
+  $("#conflictosOk").onclick = () => {
+    for (const c of conflictos) {
+      const v = c.sel.value;
+      if (v === "suya") respuestas[c.n.clave] = c.suya;
+      else if (v === "juntar") respuestas[c.n.clave] = c.mia + (/\n/.test(c.mia + c.suya) ? "\n" : SEP) + c.suya;
+      if (v !== "mia") anadidas++;
+    }
+    $("#conflictos").close();
+    terminar();
+  };
+  $("#conflictos").showModal();
+}
 
 async function guardar() {
   if (!cliente) return;
