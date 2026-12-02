@@ -1,20 +1,28 @@
 # Plantilla de anamnesis · Cliente nuevo
 
-<!-- En la web, las líneas «opciones» y «ayuda» son los botones de respuesta rápida y el texto gris de cada pregunta. Se editan aquí y no salen en la anamnesis del cliente. -->
+<!-- Las líneas como esta son para la web y no salen en la anamnesis del cliente. Van justo debajo de la pregunta:
+  opciones: A | B | C   → botones de respuesta rápida (se suman al texto)
+  ayuda: …              → texto gris de ejemplo dentro del cuadro
+  tipo: fecha | fecha-hoy | fecha-lunes | edad | escala-10 | escala-5
+  filas: A | B          → en las escalas, una fila de botones por cada una
+  antes: …              → texto antiguo de la pregunta, para leer anamnesis anteriores -->
 
 Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo que no encaje en ninguna pregunta va en «Fuera de guion», al final. Lo que no aplique, déjalo en blanco o pon «no».
 
 ## 1 · Entrevista y datos personales
 
 **Fecha de la entrevista**
+<!-- tipo: fecha-hoy -->
 <!-- ayuda: dd-mm-aaaa -->
 
 
 **Fecha de la antropometría (ISAK)**
+<!-- tipo: fecha -->
 <!-- ayuda: dd-mm-aaaa -->
 
 
 **Fecha de inicio del plan**
+<!-- tipo: fecha-lunes -->
 <!-- ayuda: dd-mm-aaaa -->
 
 
@@ -25,6 +33,7 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 
 
 **Fecha de nacimiento y edad**
+<!-- tipo: edad -->
 <!-- ayuda: p. ej. «14-03-1994 · 32 años» -->
 
 
@@ -123,7 +132,8 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 <!-- opciones: Peso estable | Ha subido | Ha bajado | Hábitos estables | Hábitos peores | Hábitos mejores -->
 
 
-**Antropometría actual (ISAK): peso, talla, IMC, % graso (Withers), tejido muscular, MLG, Σ pliegues**
+**Antropometría actual (ISAK): peso, talla, % graso (Withers), tejido muscular, MLG, Σ pliegues**
+<!-- antes: Antropometría actual (ISAK): peso, talla, IMC, % graso (Withers), tejido muscular, MLG, Σ pliegues -->
 <!-- ayuda: p. ej. «78,2 kg · 178 cm · 14,1 % graso (11,0 kg) · muscular 38,5 kg · MLG 67,2 kg · Σ6 62 mm» -->
 
 
@@ -199,11 +209,14 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 
 
 **Sueño: horario, horas, calidad (1–10), siesta, insomnio y si picotea por la noche**
+<!-- tipo: escala-10 -->
+<!-- filas: Calidad -->
 <!-- opciones: Siesta | Insomnio | Se despierta de noche | Picotea de noche -->
-<!-- ayuda: p. ej. «0–7:30 h (7 h) · 6/10 · sin siesta» -->
+<!-- ayuda: p. ej. «Calidad 6/10 · 0–7:30 h (7 h) · sin siesta» -->
 
 
 **Estrés (1–10) y momentos de más estrés**
+<!-- tipo: escala-10 -->
 <!-- ayuda: p. ej. «7/10 · peor en cierre de mes» -->
 
 
@@ -222,6 +235,8 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 
 
 **Ciclo menstrual (si aplica): regularidad, abundancia (1–10), síntomas, amenorrea y anticonceptivos**
+<!-- tipo: escala-10 -->
+<!-- filas: Abundancia -->
 <!-- opciones: Regular | Irregular | Amenorrea | Anticonceptivos | DIU | Síndrome premenstrual -->
 
 
@@ -258,6 +273,7 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 
 
 **Intensidad percibida (1–10)**
+<!-- tipo: escala-10 -->
 <!-- ayuda: p. ej. «8/10» -->
 
 
@@ -406,6 +422,8 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 
 
 **Hambre en cada comida (1–10: desayuno, almuerzo, comida, merienda, cena, resopón)**
+<!-- tipo: escala-10 -->
+<!-- filas: Desayuno | Almuerzo | Comida | Merienda | Cena | Resopón -->
 
 
 **Qué come antes y después de entrenar**
@@ -428,6 +446,7 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 
 
 **Ganas de cocinar (1–5), tiempo disponible y si planifica las comidas**
+<!-- tipo: escala-5 -->
 <!-- opciones: Planifica | No planifica -->
 <!-- ayuda: p. ej. «3/5 · 20 min entre semana · planifica el domingo» -->
 

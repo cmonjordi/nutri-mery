@@ -77,6 +77,23 @@
   }
   .chip:hover { border-color: var(--salvia); }
   .chip.on { background: var(--bosque); border-color: var(--bosque); color: var(--papel); }
+  .con-calendario { display: flex; gap: 8px; align-items: flex-start; }
+  .calendario { flex: none; width: 44px; height: 40px; border: 1px solid var(--linea); border-radius: 10px; background: #fff; padding: 0 10px; color: transparent; cursor: pointer; }
+  .calendario::-webkit-datetime-edit { display: none; }
+  .calendario::-webkit-calendar-picker-indicator { margin: 0; cursor: pointer; opacity: .7; }
+  .escalas { margin-top: 8px; display: grid; gap: 5px; }
+  .escala { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .escala span { font-size: 13px; color: var(--suave); min-width: 78px; }
+  .escala button, .veces button {
+    border: 1px solid var(--linea); background: #fff; border-radius: 8px; min-width: 30px; height: 28px; padding: 0 6px;
+    font-size: 13px; cursor: pointer; color: var(--tinta);
+  }
+  .escala button:hover, .veces button:hover { border-color: var(--salvia); }
+  .escala button.on, .veces button.on { background: var(--terracota); border-color: var(--terracota); color: #fff; }
+  .veces { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; }
+  .veces .num { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--suave); margin-left: 6px; font-weight: 400; }
+  .veces input[type=number] { width: 52px; height: 28px; border: 1px solid var(--linea); border-radius: 8px; padding: 0 6px; background: #fff; }
+  .veces input[type=number]:disabled { opacity: .45; }
   .nota { color: var(--suave); font-size: 14px; border-left: 3px solid var(--mostaza); padding: 2px 0 2px 12px; margin: 4px 0 16px; }
   .subtitulo { font-weight: 600; margin: 8px 0 10px; }
   .subtitulo small { font-weight: 400; color: var(--suave); }

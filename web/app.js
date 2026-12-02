@@ -139,6 +139,111 @@ function chips(opciones, t) {
   marcar();
   return fila;
 }
+// ---------------------------------------------------------------- campos especiales
+const dos = n => String(n).padStart(2, "0");
+const aTexto = d => `${dos(d.getDate())}-${dos(d.getMonth() + 1)}-${d.getFullYear()}`;   // dd-mm-aaaa
+const aISO = d => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+const RE_FECHA = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/;
+function leerFecha(v) {
+  const m = String(v || "").match(RE_FECHA);
+  if (!m) return null;
+  const d = new Date(+m[3], m[2] - 1, +m[1]);
+  return isNaN(d) || d.getDate() !== +m[1] ? null : d;
+}
+const hoy = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+function proximoLunes() { const d = hoy(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return d; }
+function edadEn(nac, ref = hoy()) {
+  let e = ref.getFullYear() - nac.getFullYear();
+  if (ref.getMonth() < nac.getMonth() || (ref.getMonth() === nac.getMonth() && ref.getDate() < nac.getDate())) e--;
+  return e;
+}
+const textoEdad = d => `${aTexto(d)} · ${edadEn(d)} años`;
+const valorInicial = tipo => tipo === "fecha-hoy" ? aTexto(hoy()) : tipo === "fecha-lunes" ? aTexto(proximoLunes()) : "";
+
+// Calendario al lado del cuadro: escribe la fecha (o fecha y edad) y deja el resto del texto.
+function calendario(tipo, t) {
+  const c = document.createElement("input"); c.type = "date"; c.className = "calendario";
+  c.title = tipo === "edad" ? "Elegir la fecha de nacimiento (calcula la edad)" : "Elegir en el calendario";
+  const sinc = () => { const d = leerFecha(t.value); c.value = d ? aISO(d) : ""; };
+  c.onchange = () => {
+    if (!c.value) return;
+    const [a, m, d] = c.value.split("-").map(Number), f = new Date(a, m - 1, d);
+    const nuevo = tipo === "edad" ? textoEdad(f) : aTexto(f);
+    const resto = t.value.replace(tipo === "edad" ? /^\s*\d{1,2}[-/.]\d{1,2}[-/.]\d{4}(\s*·\s*\d+\s*años)?/ : RE_FECHA, "").replace(/^\s*·\s*/, "").trim();
+    escribirEn(t, resto && !RE_FECHA.test(resto) ? `${nuevo}${SEP}${resto}` : nuevo);
+  };
+  t.addEventListener("input", sinc); sinc();
+  return c;
+}
+
+// Escalas: botones 1–10 (o 1–5) que escriben «7/10»; con filas, «Desayuno 7/10 · Comida 5/10…».
+function escalas(max, filas, t) {
+  const caja = document.createElement("div"); caja.className = "escalas";
+  const reDe = f => new RegExp(`^${f ? f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s+" : ""}(\\d+)\\s*/\\s*${max}$`, "i");
+  const pintarFila = f => {
+    const fila = document.createElement("div"); fila.className = "escala";
+    if (f) { const e = document.createElement("span"); e.textContent = f; fila.append(e); }
+    for (let n = 1; n <= max; n++) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.tabIndex = -1;
+      b.onmousedown = e => e.preventDefault();
+      b.onclick = () => {
+        const t0 = trozos(t.value), re = reDe(f), i = t0.findIndex(x => re.test(x));
+        const nuevo = `${f ? f + " " : ""}${n}/${max}`;
+        if (i >= 0) { if (+t0[i].match(re)[1] === n) t0.splice(i, 1); else t0[i] = nuevo; }
+        else {
+          // Detrás de la última puntuación de otra fila (para que queden juntas), o al principio.
+          let j = -1;
+          t0.forEach((x, k) => { if (new RegExp(`\\d+\\s*/\\s*${max}$`).test(x)) j = k; });
+          t0.splice(j + 1, 0, nuevo);
+        }
+        escribirEn(t, t0.join(SEP));
+      };
+      fila.append(b);
+    }
+    caja.append(fila);
+    return () => {
+      const v = trozos(t.value).map(x => x.match(reDe(f))).find(Boolean);
+      fila.querySelectorAll("button").forEach(b => b.classList.toggle("on", !!v && +v[1] === +b.textContent));
+    };
+  };
+  const marcas = (filas.length ? filas : [""]).map(pintarFila);
+  const marcar = () => marcas.forEach(m => m());
+  t.addEventListener("input", marcar); marcar();
+  return caja;
+}
+
+// Frecuencia de consumo: Nunca · Mes · Semana · Día + número de veces; el texto de detrás son los alimentos.
+const RE_VECES = /^(nunca|(\d+)\s*\/\s*(mes|semana|día|dia))$/i;
+function frecuencia(t) {
+  const caja = document.createElement("div"); caja.className = "veces";
+  const num = document.createElement("input"); num.type = "number"; num.min = 1; num.max = 99; num.value = 1; num.title = "Veces";
+  const botones = ["Nunca", "Mes", "Semana", "Día"].map(p => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = p; b.tabIndex = -1;
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = () => poner(b.classList.contains("on") ? null : p);
+    return b;
+  });
+  const actual = () => { const t0 = trozos(t.value); return t0.length && RE_VECES.test(t0[0]) ? t0[0].match(RE_VECES) : null; };
+  function poner(p) {
+    const t0 = trozos(t.value);
+    if (actual()) t0.shift();
+    if (p) t0.unshift(p === "Nunca" ? "Nunca" : `${Math.max(1, +num.value || 1)}/${p.toLowerCase()}`);
+    escribirEn(t, t0.join(SEP));
+  }
+  const PERIODO = { mes: "Mes", semana: "Semana", "día": "Día", dia: "Día" };
+  num.oninput = () => { const m = actual(); if (m?.[3]) poner(PERIODO[m[3].toLowerCase()]); };
+  const marcar = () => {
+    const m = actual(), p = !m ? "" : m[2] ? m[3].toLowerCase().replace("dia", "día") : "nunca";
+    botones.forEach(b => b.classList.toggle("on", b.textContent.toLowerCase() === p));
+    if (m?.[2]) num.value = m[2];
+    num.disabled = !m?.[2];
+  };
+  t.addEventListener("input", marcar); marcar();
+  const veces = document.createElement("label"); veces.className = "num"; veces.append(num, " veces");
+  caja.append(...botones, veces);
+  return caja;
+}
+
 const opcionesDe = nodo => (nodo.meta?.opciones || "").split("|").map(x => x.trim()).filter(Boolean);
 
 function campo(id, etiqueta, area) {
@@ -177,8 +282,15 @@ function pintar() {
       } else { d.className = "nota"; d.textContent = quitarNegrita(nodo.texto); }
       tarjeta.append(d);
     } else if (nodo.tipo === "pregunta") {
+      const tipo = nodo.meta?.tipo || "";
       const t = areaTexto(nodo.clave, respuestas[nodo.clave], nodo.meta?.ayuda || "");
       const c = campo("c" + i, etiquetaHTML(nodo.etiqueta), t);
+      if (/^fecha|^edad$/.test(tipo)) {
+        const f = document.createElement("div"); f.className = "con-calendario";
+        t.replaceWith(f); f.append(t, calendario(tipo, t));
+      }
+      const esc = tipo.match(/^escala-(\d+)$/);
+      if (esc) c.append(escalas(+esc[1], (nodo.meta?.filas || "").split("|").map(x => x.trim()).filter(Boolean), t));
       const ops = opcionesDe(nodo);
       if (ops.length) c.append(chips(ops, t));
       tarjeta.append(c);
@@ -186,8 +298,10 @@ function pintar() {
       if (!frec) { frec = document.createElement("div"); frec.className = "frecuencias"; tarjeta.append(frec); }
       const l = document.createElement("label"); l.htmlFor = "c" + i; l.textContent = nodo.etiqueta;
       if (nodo.detalle) { const s = document.createElement("small"); s.textContent = nodo.detalle; l.append(s); }
-      const c = campo("c" + i, null, areaTexto(nodo.clave, respuestas[nodo.clave], "Nunca, x veces al mes / semana / día… y qué alimentos"));
+      const t = areaTexto(nodo.clave, respuestas[nodo.clave], "Qué alimentos");
+      const c = campo("c" + i, null, t);
       c.style.margin = 0;
+      c.prepend(frecuencia(t));
       frec.append(l, c);
     } else if (nodo.tipo === "lista") {
       const et = document.createElement("span"); et.textContent = "Notas";
@@ -261,6 +375,7 @@ function abrir(nombre, textoMd, origen) {
   cliente = nombre;
   respuestas = respuestasPorDefecto(esquema);
   if (textoMd) Object.assign(respuestas, leerRespuestas(textoMd, esquema));
+  else for (const n of esquema) if (n.tipo === "pregunta" && !respuestas[n.clave]) respuestas[n.clave] = valorInicial(n.meta?.tipo);
   const b = JSON.parse(localStorage.getItem("borrador:" + nombre) || "null");
   let recuperado = false;
   if (b && confirm(`Hay un borrador de ${nombre} sin guardar (${new Date(b.fecha).toLocaleString("es-ES")}). ¿Recuperarlo?`)) {
