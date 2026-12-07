@@ -488,6 +488,7 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 <!-- pregunta-cliente: ¿Qué comiste ayer? Cuéntamelo comida a comida, con la hora y dónde -->
 <!-- ayuda: Una línea por toma, p. ej. «Desayuno 7:30, casa: tostada integral con jamón y café con leche» -->
 <!-- ayuda-cliente: Una línea por comida, p. ej. «Desayuno, 7:30, en casa: tostada integral con jamón y café con leche» -->
+<!-- cliente: no -->
 
 
 **Frecuencia de consumo en el último año** (para cada grupo: nunca, veces al mes, a la semana o al día, y qué alimentos concretos)
