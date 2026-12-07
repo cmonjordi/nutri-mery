@@ -419,13 +419,6 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 <!-- ayuda-cliente: p. ej. «Me levanto a las 7 y me acuesto a las 23:30; el finde, más tarde» -->
 
 
-**Número de comidas que hace ahora y número que le encaja (3, 4, 5)**
-<!-- pregunta-cliente: ¿Cuántas comidas haces al día? ¿Cuántas te gustaría hacer? -->
-<!-- opciones: 3 comidas | 4 comidas | 5 comidas -->
-<!-- ayuda: Ahora y la que le encaja, p. ej. «Ahora 3 · le encajan 4» -->
-<!-- ayuda-cliente: p. ej. «Ahora hago 3; me encajarían 4» -->
-
-
 **Horario de cada comida**
 <!-- pregunta-cliente: ¿A qué hora haces cada comida? -->
 <!-- ayuda: p. ej. «Desayuno 7:30 · comida 14:30 · merienda 18 · cena 21:30» -->
