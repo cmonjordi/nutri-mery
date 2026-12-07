@@ -93,14 +93,6 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 <!-- cliente: no -->
 
 
-**Con quién vive / quién cocina en casa**
-<!-- pregunta-cliente: ¿Con quién vives y quién cocina en casa? -->
-<!-- opciones-cliente: Solo/a | En pareja | Pareja e hijos | Con mis padres | Piso compartido | Cocino yo | Cocina otra persona -->
-<!-- opciones: Vive solo/a | En pareja | Pareja e hijos | Con sus padres | Piso compartido | Cocina él/ella | Cocina otra persona -->
-<!-- ayuda: p. ej. «Con su pareja; cocinan los dos» -->
-<!-- ayuda-cliente: p. ej. «Con mi pareja; cocinamos los dos» -->
-
-
 ## 2 · Objetivo y fases
 
 **Motivo de consulta (pérdida de peso, ganancia de masa muscular, educación alimentaria, nutrición deportiva, veganismo/vegetarianismo, alimentación emocional, embarazo/lactancia, patologías, otros)**
