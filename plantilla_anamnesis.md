@@ -93,14 +93,6 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 <!-- cliente: no -->
 
 
-**Con quién vive / quién cocina en casa**
-<!-- pregunta-cliente: ¿Con quién vives y quién cocina en casa? -->
-<!-- opciones-cliente: Solo/a | En pareja | Pareja e hijos | Con mis padres | Piso compartido | Cocino yo | Cocina otra persona -->
-<!-- opciones: Vive solo/a | En pareja | Pareja e hijos | Con sus padres | Piso compartido | Cocina él/ella | Cocina otra persona -->
-<!-- ayuda: p. ej. «Con su pareja; cocinan los dos» -->
-<!-- ayuda-cliente: p. ej. «Con mi pareja; cocinamos los dos» -->
-
-
 ## 2 · Objetivo y fases
 
 **Motivo de consulta (pérdida de peso, ganancia de masa muscular, educación alimentaria, nutrición deportiva, veganismo/vegetarianismo, alimentación emocional, embarazo/lactancia, patologías, otros)**
@@ -427,13 +419,6 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 <!-- ayuda-cliente: p. ej. «Me levanto a las 7 y me acuesto a las 23:30; el finde, más tarde» -->
 
 
-**Número de comidas que hace ahora y número que le encaja (3, 4, 5)**
-<!-- pregunta-cliente: ¿Cuántas comidas haces al día? ¿Cuántas te gustaría hacer? -->
-<!-- opciones: 3 comidas | 4 comidas | 5 comidas -->
-<!-- ayuda: Ahora y la que le encaja, p. ej. «Ahora 3 · le encajan 4» -->
-<!-- ayuda-cliente: p. ej. «Ahora hago 3; me encajarían 4» -->
-
-
 **Horario de cada comida**
 <!-- pregunta-cliente: ¿A qué hora haces cada comida? -->
 <!-- ayuda: p. ej. «Desayuno 7:30 · comida 14:30 · merienda 18 · cena 21:30» -->
@@ -503,6 +488,7 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 <!-- pregunta-cliente: ¿Qué comiste ayer? Cuéntamelo comida a comida, con la hora y dónde -->
 <!-- ayuda: Una línea por toma, p. ej. «Desayuno 7:30, casa: tostada integral con jamón y café con leche» -->
 <!-- ayuda-cliente: Una línea por comida, p. ej. «Desayuno, 7:30, en casa: tostada integral con jamón y café con leche» -->
+<!-- cliente: no -->
 
 
 **Frecuencia de consumo en el último año** (para cada grupo: nunca, veces al mes, a la semana o al día, y qué alimentos concretos)
@@ -519,12 +505,6 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 - **Varios** (precocinados, salsas, mayonesa, ketchup, sal, azúcar, miel, mermelada, snacks):
 - **Bebidas** (refrescos normales o light, zumos, café, té, vino, cerveza, destilados):
 - **Otros alimentos frecuentes**:
-
-**Alimentos y platos que le encantan**
-<!-- pregunta-cliente: ¿Qué platos y alimentos te encantan? -->
-<!-- ayuda: p. ej. «Pasta, tortilla de patata, sushi» -->
-<!-- ayuda-cliente: p. ej. «La pasta, la tortilla de patata y el sushi» -->
-
 
 **Alimentos que no le gustan o no tolera**
 <!-- pregunta-cliente: ¿Qué no te gusta o te sienta mal? -->
