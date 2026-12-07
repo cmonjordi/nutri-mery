@@ -505,12 +505,6 @@ Escribe la respuesta debajo de cada pregunta durante la entrevista inicial. Lo q
 - **Bebidas** (refrescos normales o light, zumos, café, té, vino, cerveza, destilados):
 - **Otros alimentos frecuentes**:
 
-**Alimentos y platos que le encantan**
-<!-- pregunta-cliente: ¿Qué platos y alimentos te encantan? -->
-<!-- ayuda: p. ej. «Pasta, tortilla de patata, sushi» -->
-<!-- ayuda-cliente: p. ej. «La pasta, la tortilla de patata y el sushi» -->
-
-
 **Alimentos que no le gustan o no tolera**
 <!-- pregunta-cliente: ¿Qué no te gusta o te sienta mal? -->
 <!-- opciones: Ninguno -->
