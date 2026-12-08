@@ -101,8 +101,11 @@ function areaPara(clave, placeholder, multilinea) {
 function paso(p) {
   const t = el("div", "tarjeta");
   const vis = pasos.filter(aplica);
-  const s = el("div", "seccion", p.sec); s.append(el("small", "", `  ·  ${vis.indexOf(p) + 1} de ${vis.length}`));
-  t.append(s);
+  const secs = [...new Set(vis.map(x => x.sec))], n = vis.indexOf(p) + 1;
+  const pr = el("div", "progreso");
+  const bloque = el("span"); bloque.append(el("b", "", `Bloque ${secs.indexOf(p.sec) + 1} de ${secs.length}`));
+  pr.append(bloque, el("span", "", `Pregunta ${n} de ${vis.length} · ${Math.round(100 * (n - 1) / vis.length)} %`));
+  t.append(pr, el("div", "seccion", p.sec));
   let primero, largo = false;
   if (p.tipo === "frecuencias") {
     t.append(el("h2", "", p.titulo));

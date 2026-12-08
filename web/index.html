@@ -27,6 +27,7 @@
   .btn.principal { background: var(--terracota); color: #fff; }
   .btn.claro { background: transparent; color: var(--papel); border: 1px solid rgba(255,255,255,.35); }
   .btn:disabled { opacity: .5; cursor: default; }
+  a.btn { display: inline-block; text-decoration: none; }
   .estado { font-size: 13px; opacity: .85; min-width: 120px; text-align: right; }
 
   .marco { display: grid; grid-template-columns: 250px 1fr; gap: 28px; max-width: 1180px; margin: 0 auto; padding: 28px 24px 120px; }
@@ -114,6 +115,7 @@
 <body>
 <header>
   <h1>Anamnesis <em>· Eya Sales</em></h1>
+  <a class="btn claro" href="cliente" target="_blank" rel="noopener" title="Abre en otra pestaña la versión que se manda al cliente (/cliente)">Web del cliente ↗</a>
   <div class="cliente">
     <button class="btn claro" id="carpeta" hidden>Elegir carpeta personas</button>
     <label for="cliente">Cliente</label>
