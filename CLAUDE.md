@@ -6,10 +6,10 @@ Soy **Eya Sales**, dietista-nutricionista con máster en biomecánica y acredita
 
 - **Objetivo:** que cada plan me lleve poco tiempo de gestión y que el cliente sepa exactamente qué comer, sin agobiarse.
 - **Idioma:** español de España.
-- **Carpeta de trabajo:** `nutri mery/`. Los nombres pueden cambiar; adáptate.
+- **Carpeta de trabajo:** `nutri-mery/` (sin espacios). Los nombres pueden cambiar; adáptate.
 
 ```
-nutri mery/
+nutri-mery/
 ├── CLAUDE.md                  ← este archivo
 ├── plantilla_anamnesis.md     ← plantilla de la entrevista inicial
 ├── plantilla_plan.md          ← esqueleto del plan con los títulos que lee el generador
