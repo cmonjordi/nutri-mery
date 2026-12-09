@@ -312,7 +312,9 @@ function vigilarIndice() {
 function rellenarClientes(nombres, seleccion = "") {
   const s = $("#cliente"); s.innerHTML = "";
   s.append(new Option("— Elige —", ""));
-  nombres.forEach(c => s.append(new Option(c, c)));
+  const conBorrador = new Set(borradoresPendientes().map(b => b.nombre));
+  [...new Set([...nombres, ...conBorrador])].sort((a, b) => a.localeCompare(b, "es")).forEach(c =>
+    s.append(new Option(conBorrador.has(c) ? c + " · borrador sin guardar" : c, c)));
   s.append(new Option("+ Cliente nuevo…", "__nuevo__"));
   s.value = seleccion; s.dataset.prev = seleccion;
 }
@@ -344,6 +346,7 @@ $("#cliente").addEventListener("change", async e => {
   const s = e.target, prev = s.dataset.prev || "";
   if (cambios && !confirm("Hay cambios sin guardar. ¿Cambiar de cliente igualmente?")) { s.value = prev; return; }
   let v = s.value;
+  clearTimeout(tBorrador); volcarBorrador(); // se guarda el borrador del cliente que se deja
   try {
     if (v === "__nuevo__") {
       const escrito = prompt("Nombre y apellido del cliente (será el nombre de su carpeta):");
@@ -510,6 +513,7 @@ async function guardar() {
       aviso(`Descargado anamnesis.md: muévelo a personas/${cliente}/`);
     }
     borrarBorrador();
+    const op = [...$("#cliente").options].find(o => o.value === cliente); if (op) op.textContent = cliente;
     marcarCambio(false);
     $("#estado").textContent = "Guardado " + new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
   } catch (err) { aviso("No se ha podido guardar: " + err.message, true); }
