@@ -24,8 +24,29 @@ function marcarCambio(v = true) {
   progreso();
   if (v && cliente) {
     clearTimeout(tBorrador);
-    tBorrador = setTimeout(() => localStorage.setItem("borrador:" + cliente, JSON.stringify({ fecha: Date.now(), respuestas })), 400);
+    tBorrador = setTimeout(volcarBorrador, 400);
   }
+}
+function volcarBorrador() {
+  if (!cliente || !cambios) return;
+  try { localStorage.setItem("borrador:" + cliente, JSON.stringify({ fecha: Date.now(), respuestas })); } catch {}
+}
+// Al cerrar o salir de la pestaña, se guarda ya, sin esperar al retardo.
+window.addEventListener("pagehide", () => { clearTimeout(tBorrador); volcarBorrador(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { clearTimeout(tBorrador); volcarBorrador(); } });
+const CADUCA = 30 * 24 * 3600 * 1000; // los borradores se borran solos a los 30 días
+function borradoresPendientes() {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k?.startsWith("borrador:")) continue;
+      let b = null; try { b = JSON.parse(localStorage.getItem(k)); } catch {}
+      if (!b?.respuestas || Date.now() - (b.fecha || 0) > CADUCA) { localStorage.removeItem(k); i--; continue; }
+      out.push({ nombre: k.slice(9), fecha: b.fecha });
+    }
+  } catch {}
+  return out.sort((a, b) => b.fecha - a.fecha);
 }
 const borrarBorrador = () => { clearTimeout(tBorrador); localStorage.removeItem("borrador:" + cliente); };
 function crecer(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
@@ -301,14 +322,14 @@ function asegurarOpcion(nombre) {
   s.value = nombre; s.dataset.prev = nombre;
 }
 
-function abrir(nombre, textoMd, origen) {
+function abrir(nombre, textoMd, origen, auto = false) {
   cliente = nombre;
   respuestas = respuestasPorDefecto(esquema);
   if (textoMd) Object.assign(respuestas, leerRespuestas(textoMd, esquema));
   else for (const n of esquema) if (n.tipo === "pregunta" && !respuestas[n.clave]) respuestas[n.clave] = valorInicial(n.meta?.tipo);
   const b = JSON.parse(localStorage.getItem("borrador:" + nombre) || "null");
   let recuperado = false;
-  if (b && confirm(`Hay un borrador de ${nombre} sin guardar (${new Date(b.fecha).toLocaleString("es-ES")}). ¿Recuperarlo?`)) {
+  if (b && (auto || confirm(`Hay un borrador de ${nombre} sin guardar (${new Date(b.fecha).toLocaleString("es-ES")}). ¿Recuperarlo?`))) {
     respuestas = b.respuestas; recuperado = true;
   } else if (b) borrarBorrador();
   pintar();
@@ -526,4 +547,7 @@ $("#carpeta").onclick = async () => {
   } else {
     $("#ayuda").textContent = "En este navegador no se puede escribir en carpetas: elige «Cliente nuevo…» o «Abrir .md» para cargar uno, y al guardar se descargará el anamnesis.md para que lo muevas a la carpeta del cliente.";
   }
+  // Si se recargó o se cerró la pestaña a medias, se retoma el último borrador.
+  const pend = borradoresPendientes()[0];
+  if (pend && !cliente) { asegurarOpcion(pend.nombre); abrir(pend.nombre, "", "", true); }
 })();
