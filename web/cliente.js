@@ -14,7 +14,15 @@ function aviso(texto, error = false) {
   clearTimeout(a._t); a._t = setTimeout(() => a.className = "aviso", 3200);
 }
 const guardarBorrador = () => { try { localStorage.setItem(BORRADOR, JSON.stringify({ fecha: Date.now(), resp, actual })); } catch {} };
-const leerBorrador = () => { try { return JSON.parse(localStorage.getItem(BORRADOR) || "null"); } catch { return null; } };
+const CADUCA = 30 * 24 * 3600 * 1000; // el borrador se borra solo a los 30 días
+const leerBorrador = () => {
+  try {
+    const b = JSON.parse(localStorage.getItem(BORRADOR) || "null");
+    if (b && Date.now() - (b.fecha || 0) > CADUCA) { localStorage.removeItem(BORRADOR); return null; }
+    return b;
+  } catch { return null; }
+};
+const borrarTodo = () => { try { localStorage.removeItem(BORRADOR); } catch {} resp = respuestasPorDefecto(nodos); };
 const el = (tag, cls, texto) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texto != null) e.textContent = texto; return e; };
 function crecer(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
 
@@ -67,13 +75,13 @@ function inicio() {
   const t = el("div", "tarjeta");
   t.append(el("h2", "grande", "Hola, antes de vernos"));
   t.append(el("p", "", "Estas preguntas me ayudan a preparar tu primera cita: tu día a día, tu salud, qué te gusta comer y cómo entrenas. Contesta lo que quieras; puedes saltarte cualquier pregunta y la vemos juntos en la consulta."));
-  t.append(el("p", "suave", "Se tarda unos 15–20 minutos. Puedes dejarlo a medias: se guarda en este navegador y sigues cuando quieras."));
+  t.append(el("p", "suave", "Se tarda unos 15–20 minutos. Puedes dejarlo a medias: se va guardando solo en este navegador (en este móvil u ordenador) y sigues cuando quieras, también si lo cierras por error. Si lo abres desde otro dispositivo o en una ventana privada, empezará de cero."));
   const acc = el("div", "acciones");
   if (b?.resp && Object.values(b.resp).some(v => String(v || "").trim())) {
     const seguir = el("button", "btn principal", "Seguir donde lo dejé");
     seguir.onclick = () => ir(Math.min(Math.max(0, b.actual ?? 0), pasos.length));
     const cero = el("button", "btn texto", "Empezar de cero");
-    cero.onclick = () => { if (confirm("¿Borrar lo que llevas escrito y empezar de cero?")) { resp = respuestasPorDefecto(nodos); ir(0); } };
+    cero.onclick = () => { if (confirm("¿Borrar lo que llevas escrito y empezar de cero?")) { borrarTodo(); ir(0); } };
     acc.append(seguir, cero);
   } else {
     const empezar = el("button", "btn principal", "Empezar"); empezar.onclick = () => ir(0);
@@ -192,9 +200,11 @@ function final() {
   t.append(el("h2", "", "Resumen"), r);
   const vuelta = el("div", "acciones");
   const atras = el("button", "btn texto", "← Atrás"); atras.onclick = () => ir(siguienteVisible(pasos.length, -1));
-  vuelta.append(atras);
+  const borrar = el("button", "btn texto", "Borrar mis respuestas de este navegador");
+  borrar.onclick = () => { if (confirm("¿Borrar todas las respuestas guardadas en este navegador? Asegúrate de haber descargado o copiado antes el archivo.")) { borrarTodo(); ir(-1); aviso("Respuestas borradas"); } };
+  vuelta.append(atras, borrar);
   t.append(vuelta);
-  t.append(el("p", "privado", "Tus respuestas siguen solo en este navegador. Cuando me las hayas mandado, puedes borrarlas desde el inicio con «Empezar de cero»."));
+  t.append(el("p", "privado", "Tus respuestas siguen solo en este navegador. Cuando me las hayas mandado, puedes borrarlas con el botón de abajo, sobre todo si usas un móvil u ordenador que no es tuyo."));
   $("#pantalla").replaceChildren(t);
   bajar.focus();
 }
