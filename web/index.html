@@ -6,9 +6,10 @@
 <title>Anamnesis · Eya Sales</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="comun.css">
+<script src="tema.js"></script>
 <style>
   header {
-    position: sticky; top: 0; z-index: 10; background: var(--bosque); color: var(--papel);
+    position: sticky; top: 0; z-index: 10; background: var(--cab); color: var(--sobre-cab);
     display: flex; align-items: center; gap: 16px; padding: 12px 24px; flex-wrap: wrap;
   }
   header h1 { font: 500 22px/1 "Fraunces", serif; margin: 0; letter-spacing: .01em; }
@@ -16,7 +17,7 @@
   .cliente { display: flex; align-items: center; gap: 8px; margin-left: auto; }
   .cliente label { font-size: 13px; opacity: .8; }
   select {
-    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); color: var(--papel);
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); color: var(--sobre-cab);
     border-radius: 999px; padding: 7px 14px; min-width: 200px;
   }
   select option { color: var(--tinta); }
@@ -25,7 +26,7 @@
     background: var(--papel); color: var(--bosque);
   }
   .btn.principal { background: var(--terracota); color: #fff; }
-  .btn.claro { background: transparent; color: var(--papel); border: 1px solid rgba(255,255,255,.35); }
+  .btn.claro { background: transparent; color: var(--sobre-cab); border: 1px solid rgba(255,255,255,.35); }
   .btn:disabled { opacity: .5; cursor: default; }
   a.btn { display: inline-block; text-decoration: none; }
   .estado { font-size: 13px; opacity: .85; min-width: 120px; text-align: right; }
@@ -63,7 +64,7 @@
   .frecuencias .campo .rapidos { display: none; }
   .oculta { display: none !important; }
   .filtros { display: grid; gap: 6px; margin: 0 12px 14px; font-size: 13px; }
-  .filtros input[type=search] { border: 1px solid var(--linea); background: #fff; border-radius: 999px; padding: 6px 12px; }
+  .filtros input[type=search] { border: 1px solid var(--linea); background: var(--campo); border-radius: 999px; padding: 6px 12px; }
   .filtros input[type=search]:focus { outline: none; border-color: var(--salvia); }
   .filtros label { display: flex; gap: 6px; align-items: center; color: var(--suave); cursor: pointer; }
   .filtros input[type=checkbox] { accent-color: var(--bosque); }
@@ -83,7 +84,7 @@
 
   dialog { border: 0; border-radius: 18px; padding: 0; width: min(820px, 92vw); max-height: 86vh; background: var(--papel); }
   dialog::backdrop { background: rgba(30,58,52,.45); }
-  dialog .cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--bosque); color: var(--papel); }
+  dialog .cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--cab); color: var(--sobre-cab); }
   dialog .cuerpo { padding: 18px 20px; overflow: auto; max-height: calc(86vh - 60px); }
   dialog .cuerpo textarea { overflow: auto; resize: vertical; font: 13px/1.5 ui-monospace, Menlo, monospace; }
   dialog .pie { display: flex; justify-content: flex-end; margin-top: 14px; }
@@ -93,12 +94,12 @@
   .isak-fila p.ahora { color: var(--suave); text-decoration: line-through; }
   .conflicto { border-top: 1px solid var(--linea); padding: 12px 0; }
   .conflicto p { margin: 4px 0; font-size: 14px; white-space: pre-wrap; }
-  .conflicto select { margin-top: 6px; border: 1px solid var(--linea); border-radius: 999px; padding: 5px 12px; background: #fff; color: var(--tinta); min-width: 0; }
+  .conflicto select { margin-top: 6px; border: 1px solid var(--linea); border-radius: 999px; padding: 5px 12px; background: var(--campo); color: var(--tinta); min-width: 0; }
   dialog pre { margin: 0; padding: 20px; overflow: auto; max-height: calc(86vh - 60px); font: 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
 
   .nota-rapida {
     position: fixed; right: 20px; bottom: 20px; z-index: 15; width: min(360px, calc(100vw - 40px));
-    background: var(--bosque); border-radius: 16px; padding: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.2); display: grid; gap: 6px;
+    background: var(--cab); border-radius: 16px; padding: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.2); display: grid; gap: 6px;
   }
   .nota-rapida input[type=text] { border-color: transparent; }
   .nota-rapida button { justify-self: start; border: 0; background: none; color: var(--mostaza); font-size: 12.5px; cursor: pointer; padding: 0 4px; }
