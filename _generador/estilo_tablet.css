@@ -1,0 +1,15 @@
+
+/* ===== Formato tablet (por defecto) · se carga después de estilo_movil.css =====
+   Página 160 × 230 mm (proporción de un iPad en vertical), una sola columna con más aire.
+   Misma maquetación que el móvil: cada apartado en página nueva y una receta por página. */
+@page{size:160mm 230mm;margin:13mm 14mm 16mm}
+body{font-size:11pt}
+h2{font-size:26pt}
+.sub-h{font-size:15pt}
+.note{font-size:10.5pt}
+.p-cover{height:201mm}
+.cover-art{right:-20mm;top:26mm;width:120mm;height:120mm}
+.cover h1{font-size:48pt}
+/* Suplementos: en tablet, tarjetas en 2 columnas */
+.sup tbody{grid-template-columns:1fr 1fr}
+.sday{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm}

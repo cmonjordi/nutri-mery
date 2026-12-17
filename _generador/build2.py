@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Genera el PDF del plan (diseño versión 1) a partir del .md del plan.
-Por defecto, formato móvil (100 × 216 mm, una columna); con --a4, el A4 clásico.
+Por defecto, formato tablet (160 × 230 mm, tamaño de iPad); con --movil, el formato móvil (100 × 216 mm);
+con --a4, el A4 clásico. Tablet y móvil comparten maquetación (contenido que fluye, una receta por página).
 Uso:
-  python3 build2.py <plan_fase1.md> <salida.pdf> --cliente "Nombre Apellido" --fase "Fase 1 · Volumen limpio" [--a4] [--html]
+  python3 build2.py <plan_fase1.md> <salida.pdf> --cliente "Nombre Apellido" --fase "Fase 1 · Volumen limpio" [--movil | --a4] [--html]
 Fuentes: npm i @fontsource-variable/fraunces @fontsource-variable/dm-sans (en esta carpeta).
 Navegador: Chrome, Brave, Edge o Chromium (se detecta solo; o --chrome "<ruta>")."""
 import re, os, sys, base64, subprocess, shutil, tempfile
@@ -17,7 +18,8 @@ ap.add_argument("--cliente", required=True)
 ap.add_argument("--fase", default="Fase 1 · Volumen limpio", help="texto del pie de página")
 ap.add_argument("--html", action="store_true", help="guarda también el HTML intermedio junto al PDF")
 ap.add_argument("--chrome", help="ruta al navegador (si no, se busca Chrome/Brave/Edge/Chromium)")
-ap.add_argument("--a4", action="store_true", help="formato A4 clásico (por defecto se genera el formato móvil)")
+ap.add_argument("--a4", action="store_true", help="formato A4 clásico (por defecto se genera el formato tablet)")
+ap.add_argument("--movil", action="store_true", help="formato móvil, 100 × 216 mm (por defecto se genera el formato tablet)")
 ARGS = ap.parse_args()
 
 class DocError(Exception): pass
@@ -31,7 +33,9 @@ sys.excepthook = _hook
 BRAND = "Eya Sales · Nutricionista"
 CLIENT = ARGS.cliente
 FASE = ARGS.fase
-MOVIL = not ARGS.a4
+MOVIL = not ARGS.a4          # tablet y móvil: maquetación de contenido que fluye
+TABLET = MOVIL and not ARGS.movil
+FORMATO = "tablet" if TABLET else ("móvil" if MOVIL else "A4")
 MD = open(ARGS.doc_md, encoding="utf-8").read()
 MD = re.sub(r"<!--.*?-->\n?", "", MD, flags=re.S)  # ayudas de la plantilla
 # Restos de exportar desde un editor de documentos: «\~», «&#32;»…
@@ -531,6 +535,8 @@ CSS = open(os.path.join(HERE, "estilo.css"), encoding="utf-8").read()
 if MOVIL:
     css_esc = lambda x: x.replace("\\", "\\\\").replace('"', '\\"')
     CSS += open(os.path.join(HERE, "estilo_movil.css"), encoding="utf-8").read()
+    if TABLET:
+        CSS += open(os.path.join(HERE, "estilo_tablet.css"), encoding="utf-8").read()
     CSS += (f'@page{{@bottom-left{{content:"{css_esc(BRAND)}  ·  {css_esc(CLIENT)}"}}'
             f'@bottom-right{{content:counter(page)}}}}')
     # Referencias «pág. N»: se sustituyen por el título del apartado al que apuntan.
@@ -547,7 +553,7 @@ if MOVIL:
 # y, si no cabe, se compacta por pasos (fit1: menos aire; fit2–fit3: letra algo menor, mínimo 8 pt).
 FIT_JS = '''<script>
 document.fonts.ready.then(function(){
-  var W = "85mm", H = 193 * 96 / 25.4;  // ancho y alto útiles de la página (100×216 mm menos márgenes)
+  var W = "@@W@@mm", H = @@H@@ * 96 / 25.4;  // ancho y alto útiles de la página (página menos márgenes)
   var b = document.body, old = b.style.width; b.style.width = W;
   document.querySelectorAll(".p-rec .rc").forEach(function(c){
     ["fit1","fit2","fit3"].some(function(k){ if (c.offsetHeight <= H) return true; c.classList.add(k); return false; });
@@ -555,6 +561,8 @@ document.fonts.ready.then(function(){
   b.style.width = old;
 });
 </script>'''
+# Ancho y alto útiles: móvil 100×216 mm y tablet 160×230 mm, menos los márgenes de @page.
+FIT_JS = FIT_JS.replace("@@W@@", "132" if TABLET else "85").replace("@@H@@", "201" if TABLET else "193")
 # En A4 las páginas tienen alto fijo: si el contenido de una página llega al pie, se compacta
 # esa página por pasos (fit1: menos aire; fit2: medidas caseras en línea; fit3: letra a 8 pt).
 FIT_JS_A4 = '''<script>
@@ -577,7 +585,7 @@ html = f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Pla
 @font-face{{font-family:"Fraunces";font-style:italic;src:url(data:font/woff2;base64,{FRI}) format("woff2");font-weight:100 900;}}
 @font-face{{font-family:"DM Sans";src:url(data:font/woff2;base64,{DM}) format("woff2");font-weight:100 1000;}}
 {CSS}
-</style></head><body class="{"movil" if MOVIL else "a4"}">{"".join(pages)}{FIT_JS if MOVIL else FIT_JS_A4}</body></html>'''
+</style></head><body class="{("movil tablet" if TABLET else "movil") if MOVIL else "a4"}">{"".join(pages)}{FIT_JS if MOVIL else FIT_JS_A4}</body></html>'''
 def find_browser():
     cands = [ARGS.chrome, os.environ.get("CHROME"),
              "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -598,4 +606,4 @@ res = subprocess.run([find_browser(), "--headless", "--no-sandbox", "--disable-g
                       f"--print-to-pdf={out}", "file://" + HTML_OUT], capture_output=True, text=True)
 if res.returncode != 0 or not os.path.exists(out):
     raise DocError("el navegador no pudo generar el PDF:\n" + res.stderr[-1500:])
-print(f"OK · formato móvil · {out}" if MOVIL else f"OK · {len(pages)} páginas · {out}")
+print(f"OK · formato {FORMATO} · {out}" if MOVIL else f"OK · {len(pages)} páginas · {out}")
