@@ -256,3 +256,6 @@ a.ix{display:grid;grid-template-columns:auto 1fr auto;gap:3mm;align-items:center
 .tl b{font-size:10.5pt}
 .mini span{font-size:9pt;line-height:1.38}
 .cards3{gap:1.6mm}
+/* Intercambios: que el ejemplo quepa con las tarjetas */
+.p-int .ex li{padding:.15mm 0}
+.p-int .ex ul{padding-top:1mm;padding-bottom:1.2mm}
