@@ -521,6 +521,58 @@ page(f'''
 {f'<div class="end"><div class="end-q">{il(final)}</div></div>' if final else ""}
 ''', "p-seg", n=pn); pn += 1
 
+# ---------- Índice visual (tablet y móvil) ----------
+# Página 2: tarjetas con todos los apartados, cada una enlaza al suyo. En las tomas, cada código
+# (D1, C2…) enlaza a su receta. Los números de página se rellenan en una segunda pasada (ver abajo).
+IX_DESC = {"Tu estrategia": ("chart", "Tus datos, calorías y macros"),
+           "Cómo funciona": ("leaf", "Bloques del día y reglas"),
+           "Tu semana": ("cal", "Entrenos y horarios"),
+           "Días especiales": ("glass", "Comidas fuera y otros días"),
+           "Suplementación": ("pill", "Qué tomar y cuándo"),
+           "Intercambios": ("swap", "Cambia un alimento por otro"),
+           "Lista de la compra": ("cart", "Tu compra de la semana"),
+           "Seguimiento": ("check", "Qué anotar y revisiones")}
+SEC_T = {}   # número de sección → nombre (para la cabecera de cada página)
+def ix_card(num, name):
+    icn, desc = IX_DESC.get(name, ("plate", ""))
+    return (f'<a class="xc" href="#sec{num}"><span class="xc-i">{ic(icn,17)}</span><span class="xc-n">{num}</span>'
+            f'<b>{il(name)}</b><em>{il(desc)}</em><span class="xc-p">@@PG:sec{num}@@</span></a>')
+def ix_toma(num, title, text):
+    lead = [l for l in text.splitlines() if l.startswith("*") and "elige" in l][0]
+    lm = re.match(r"\*(.+?) · (elige 1 de \d+)\* · \*\*(.+?)\*\* · (.+)$", lead)
+    rs = parse_recipes(text)
+    kc = re.sub(r"kcal.*", "kcal", lm.group(3))  # «≈ 600 kcal + postre» → «≈ 600 kcal»
+    codes = "".join(f'<a class="xr-c" href="#rc-{r["id"]}">{r["id"]}</a>' for r in rs)
+    return (f'<div class="xr"><a class="xr-h" href="#sec{num}"><span class="xr-i">{ic(meal_icon(title),18,"#F3EDE3")}</span>'
+            f'<span class="xr-t"><b>{il(title)}</b><em>{len(rs)} opciones · {kc}</em></span>'
+            f'<span class="xc-p">@@PG:sec{num}@@</span></a><div class="xr-cs">{codes}</div></div>')
+if MOVIL:
+    STAGE = "índice"
+    tomas = {num for num, _, _ in SECS}
+    first_toma = min(int(n) for n in tomas)
+    antes, despues, rec = "", "", ""
+    for m in re.finditer(r"^## (\d+) · (.+?)$", MD, re.M):
+        num, title = m.group(1), m.group(2).strip()
+        name = next((k for k in SECNUM if SECNUM[k] == num), title)
+        SEC_T[num] = title if num in tomas else name
+        if num in tomas:
+            rec += ix_toma(num, title, next(t for n, _, t in SECS if n == num))
+        elif int(num) < first_toma: antes += ix_card(num, name)
+        else: despues += ix_card(num, name)
+    pages.insert(1, f'''<section class="page p-ix" id="indice" style="page:ix">
+<div class="hd"><div class="hd-k">Índice</div><h2>Qué hay en tu plan</h2></div>
+<p class="body">Toca un apartado o el código de una receta para ir directo.</p>
+<div class="ix-g">Para empezar</div><div class="xg">{antes}</div>
+<div class="ix-g">Tus recetas</div><div class="xrg">{rec}</div>
+<div class="ix-g">Día a día</div><div class="xg">{despues}</div>
+</section>''')
+    # Cabecera de cada página: «‹ Índice» a la izquierda y el apartado en el que estás a la derecha.
+    # Cada apartado usa su propia página con nombre (@page sNN) para que el texto cambie solo.
+    def _named(pg):
+        m = re.search(r'id="sec(\d+)"', pg)
+        return pg.replace('<section class="page ', f'<section style="page:s{m.group(1)}" class="page ', 1) if m else pg
+    pages = pages[:2] + [_named(pg) for pg in pages[2:]]
+
 # ---------- HTML + PDF ----------
 STAGE = "generar el PDF"
 def font(path):
@@ -539,6 +591,8 @@ if MOVIL:
         CSS += open(os.path.join(HERE, "estilo_tablet.css"), encoding="utf-8").read()
     CSS += (f'@page{{@bottom-left{{content:"{css_esc(BRAND)}  ·  {css_esc(CLIENT)}"}}'
             f'@bottom-right{{content:counter(page)}}}}')
+    CSS += '@page{@top-left{content:"‹  Índice"}}@page :first{@top-left{content:none}@top-right{content:none}}@page ix{@top-left{content:none}}'
+    CSS += "".join(f'@page s{n}{{@top-right{{content:"{css_esc(n + "  ·  " + re.sub(r"[*_]", "", t))}"}}}}' for n, t in SEC_T.items())
     # Referencias «pág. N»: se sustituyen por el título del apartado al que apuntan.
     TIT = {}
     for pg in pages:
@@ -598,12 +652,75 @@ def find_browser():
     raise DocError('no encuentro Chrome, Brave, Edge ni Chromium. Instala uno o pasa --chrome "<ruta>"')
 
 out = os.path.abspath(ARGS.out_pdf)
-# El HTML intermedio va a una carpeta temporal (o junto al PDF con --html).
-HTML_OUT = (os.path.splitext(out)[0] + ".html" if ARGS.html
-            else os.path.join(tempfile.mkdtemp(prefix="plan_"), "plan.html"))
-open(HTML_OUT, "w", encoding="utf-8").write(html)
-res = subprocess.run([find_browser(), "--headless", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer", "--virtual-time-budget=10000",
-                      f"--print-to-pdf={out}", "file://" + HTML_OUT], capture_output=True, text=True)
-if res.returncode != 0 or not os.path.exists(out):
-    raise DocError("el navegador no pudo generar el PDF:\n" + res.stderr[-1500:])
-print(f"OK · formato {FORMATO} · {out}" if MOVIL else f"OK · {len(pages)} páginas · {out}")
+def render(html, pdf):
+    # El HTML intermedio va a una carpeta temporal (o junto al PDF con --html).
+    h = (os.path.splitext(out)[0] + ".html" if ARGS.html
+         else os.path.join(tempfile.mkdtemp(prefix="plan_"), "plan.html"))
+    open(h, "w", encoding="utf-8").write(html)
+    res = subprocess.run([find_browser(), "--headless", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer", "--virtual-time-budget=10000",
+                          f"--print-to-pdf={pdf}", "file://" + h], capture_output=True, text=True)
+    if res.returncode != 0 or not os.path.exists(pdf):
+        raise DocError("el navegador no pudo generar el PDF:\n" + res.stderr[-1500:])
+
+if not MOVIL:
+    render(html, out)
+    print(f"OK · {len(pages)} páginas · {out}")
+    sys.exit()
+
+# Tablet y móvil, en dos pasadas: la 1.ª dice en qué página empieza cada apartado y la 2.ª pone esos
+# números en el índice. Después se añaden los enlaces de la cabecera (Chrome no enlaza en el margen).
+# pypdf se instala dentro del repo (_generador/pylib, fuera de git), nunca en el sistema.
+PYLIB = os.path.join(HERE, "pylib")
+sys.path.insert(0, PYLIB)
+try:
+    import pypdf
+except ImportError:
+    print("Instalando pypdf en _generador/pylib (solo la primera vez)…")
+    for extra in ([], ["--break-system-packages"]):
+        r_ = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", PYLIB,
+                             "-r", os.path.join(HERE, "requirements.txt")] + extra, capture_output=True, text=True)
+        if r_.returncode == 0: break
+    import importlib; importlib.invalidate_caches()
+try:
+    import pypdf
+    from pypdf.generic import (DictionaryObject, NameObject, ArrayObject, FloatObject,
+                               NumberObject, NullObject)
+except ImportError:
+    pypdf = None
+    print("Aviso: no se ha podido instalar pypdf en _generador/pylib. El PDF sale sin números de página en el índice "
+          "ni enlaces en la cabecera.")
+if pypdf is None:
+    render(re.sub(r"@@PG:\w+@@", "", html), out)
+    print(f"OK · formato {FORMATO} · {out}")
+    sys.exit()
+def dest_pages(pdf):
+    r = pypdf.PdfReader(pdf)
+    return {k.lstrip("/"): r.get_destination_page_number(d) + 1 for k, d in r.named_destinations.items()}
+tmp1 = os.path.join(tempfile.mkdtemp(prefix="plan_"), "pasada1.pdf")
+render(re.sub(r"@@PG:\w+@@", "pág. 00", html), tmp1)
+D = dest_pages(tmp1)
+render(re.sub(r"@@PG:(\w+)@@", lambda m: f"pág. {D[m.group(1)]}" if m.group(1) in D else "", html), out)
+D = dest_pages(out)
+w = pypdf.PdfWriter(clone_from=out)
+starts = sorted((p, k) for k, p in D.items() if re.fullmatch(r"sec\d+", k))
+ix_page = D.get("indice", 2) - 1
+MM = 72 / 25.4
+top = (13 if TABLET else 9) * MM   # alto del margen superior, donde va la cabecera
+for i, pg in enumerate(w.pages):
+    if i <= ix_page: continue
+    W_, H_ = float(pg.mediabox.width), float(pg.mediabox.height)
+    cur = [k for p, k in starts if p - 1 <= i]
+    links = [((0, H_ - top, W_ * .4, H_), ix_page)]
+    if cur: links.append(((W_ * .45, H_ - top, W_, H_), D[cur[-1]] - 1))
+    for rect, target in links:
+        # Destino con referencia a la página (un número de página a secas no lo entienden todos los lectores).
+        annot = w._add_object(DictionaryObject({
+            NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Link"),
+            NameObject("/Rect"): ArrayObject([FloatObject(v) for v in rect]),
+            NameObject("/Border"): ArrayObject([NumberObject(0)] * 3),
+            NameObject("/Dest"): ArrayObject([w.pages[target].indirect_reference, NameObject("/XYZ"),
+                                              NullObject(), NullObject(), NullObject()])}))
+        if "/Annots" not in pg: pg[NameObject("/Annots")] = ArrayObject()
+        pg["/Annots"].get_object().append(annot)
+w.write(out)
+print(f"OK · formato {FORMATO} · {len(w.pages)} páginas · {out}")

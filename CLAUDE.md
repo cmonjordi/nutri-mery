@@ -172,6 +172,8 @@ Las **notas internas** (supuestos, cálculos, evidencia de los suplementos, preg
   - El contenido fluye: cada apartado empieza en página nueva y, si no cabe, sigue en la siguiente.
   - Las tablas anchas pasan a tarjetas: la semana va en una fila por día; los suplementos, intercambios y lista de la compra, uno debajo de otro.
   - Cada toma abre con un índice de sus opciones que enlaza a cada receta, y **cada receta ocupa una página entera**.
+  - **Índice visual en la página 2:** tarjetas con todos los apartados y su página; en las tomas, cada código (D1, C2…) enlaza a su receta. Se genera solo a partir de los títulos `##` del plan.
+  - **Cabecera en cada página:** «‹ Índice» a la izquierda (vuelve a la página 2) y el apartado en el que estás a la derecha (vuelve a su inicio; en las recetas, al índice de la toma).
   - Las referencias «pág. N» del plan se convierten solas en enlaces al apartado (los números de página no coinciden con el A4). Escríbelas en el `.md` con el número de página del A4.
 - **Formato A4 (opcional, con `--a4`):** 18 páginas aprox., 2 recetas por página. Solo si Eya lo pide (por ejemplo, para imprimir).
 - **Paleta:**
@@ -190,6 +192,7 @@ Las **notas internas** (supuestos, cálculos, evidencia de los suplementos, preg
 - **Maquetación:** cada toma con su cabecera verde (icono, kcal y macros); 1 receta por página en tablet y móvil, y 2 en A4. Pie con la marca y el cliente (en A4 también la fase) y el número de página.
 - **Generación:** HTML/CSS → PDF con un navegador Chromium headless. El generador lee el `.md` del plan, así que el PDF refleja siempre el plan tal como está.
   - El generador está en `_generador/`: `estilo.css` (común y A4), `estilo_movil.css` (tablet y móvil, se carga encima) y `estilo_tablet.css` (tamaño tablet, se carga al final salvo con `--movil`).
+  - El índice y la cabecera necesitan **pypdf**, que va **dentro del repo** (`_generador/pylib`, fuera de git) y nunca en el sistema: el generador lo instala solo la primera vez desde `_generador/requirements.txt` (a mano: `python3 -m pip install --target _generador/pylib -r _generador/requirements.txt`). El generador hace dos pasadas para saber en qué página empieza cada apartado y añade los enlaces de la cabecera. Sin pypdf, el PDF sale igual pero sin números de página en el índice ni enlaces en la cabecera.
   - Fuentes ya instaladas en `_generador/node_modules`. Si faltan: `npm i @fontsource-variable/fraunces @fontsource-variable/dm-sans` en esa carpeta.
   - Navegador: lo busca solo (Chrome, Brave, Edge o Chromium; en este Mac, Brave). Otro: `--chrome "<ruta>"`.
   - Comando (desde la raíz):
