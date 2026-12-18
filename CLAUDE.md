@@ -192,7 +192,7 @@ Las **notas internas** (supuestos, cálculos, evidencia de los suplementos, preg
 - **Maquetación:** cada toma con su cabecera verde (icono, kcal y macros); 1 receta por página en tablet y móvil, y 2 en A4. Pie con la marca y el cliente (en A4 también la fase) y el número de página.
 - **Generación:** HTML/CSS → PDF con un navegador Chromium headless. El generador lee el `.md` del plan, así que el PDF refleja siempre el plan tal como está.
   - El generador está en `_generador/`: `estilo.css` (común y A4), `estilo_movil.css` (tablet y móvil, se carga encima) y `estilo_tablet.css` (tamaño tablet, se carga al final salvo con `--movil`).
-  - El índice y la cabecera necesitan **pypdf** (`pip3 install pypdf`): el generador hace dos pasadas para saber en qué página empieza cada apartado y añade los enlaces de la cabecera. Sin pypdf, el PDF sale igual pero sin números de página en el índice ni enlaces en la cabecera.
+  - El índice y la cabecera necesitan **pypdf**, que va **dentro del repo** (`_generador/pylib`, fuera de git) y nunca en el sistema: el generador lo instala solo la primera vez desde `_generador/requirements.txt` (a mano: `python3 -m pip install --target _generador/pylib -r _generador/requirements.txt`). El generador hace dos pasadas para saber en qué página empieza cada apartado y añade los enlaces de la cabecera. Sin pypdf, el PDF sale igual pero sin números de página en el índice ni enlaces en la cabecera.
   - Fuentes ya instaladas en `_generador/node_modules`. Si faltan: `npm i @fontsource-variable/fraunces @fontsource-variable/dm-sans` en esa carpeta.
   - Navegador: lo busca solo (Chrome, Brave, Edge o Chromium; en este Mac, Brave). Otro: `--chrome "<ruta>"`.
   - Comando (desde la raíz):

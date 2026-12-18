@@ -1,5 +1,6 @@
 # Dependencias (se reinstalan con npm i en _generador/)
 node_modules/
+_generador/pylib/
 
 # macOS
 .DS_Store

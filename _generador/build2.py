@@ -669,13 +669,25 @@ if not MOVIL:
 
 # Tablet y móvil, en dos pasadas: la 1.ª dice en qué página empieza cada apartado y la 2.ª pone esos
 # números en el índice. Después se añaden los enlaces de la cabecera (Chrome no enlaza en el margen).
+# pypdf se instala dentro del repo (_generador/pylib, fuera de git), nunca en el sistema.
+PYLIB = os.path.join(HERE, "pylib")
+sys.path.insert(0, PYLIB)
+try:
+    import pypdf
+except ImportError:
+    print("Instalando pypdf en _generador/pylib (solo la primera vez)…")
+    for extra in ([], ["--break-system-packages"]):
+        r_ = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", PYLIB,
+                             "-r", os.path.join(HERE, "requirements.txt")] + extra, capture_output=True, text=True)
+        if r_.returncode == 0: break
+    import importlib; importlib.invalidate_caches()
 try:
     import pypdf
     from pypdf.generic import (DictionaryObject, NameObject, ArrayObject, FloatObject,
                                NumberObject, NullObject)
 except ImportError:
     pypdf = None
-    print("Aviso: falta pypdf (pip3 install pypdf). El PDF sale sin números de página en el índice "
+    print("Aviso: no se ha podido instalar pypdf en _generador/pylib. El PDF sale sin números de página en el índice "
           "ni enlaces en la cabecera.")
 if pypdf is None:
     render(re.sub(r"@@PG:\w+@@", "", html), out)
