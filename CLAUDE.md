@@ -196,8 +196,10 @@ Las **notas internas** (supuestos, cálculos, evidencia de los suplementos, preg
   - Fuentes ya instaladas en `_generador/node_modules`. Si faltan: `npm i @fontsource-variable/fraunces @fontsource-variable/dm-sans` en esa carpeta.
   - Navegador: lo busca solo (Chrome, Brave, Edge o Chromium; en este Mac, Brave). Otro: `--chrome "<ruta>"`.
   - Comando (desde la raíz):
-    `python3 _generador/build2.py "personas/<cliente>/plan_fase1.md" "personas/<cliente>/Plan_Nutricional_<cliente>_<fase>.pdf" --cliente "Nombre Apellido" --fase "Fase 1 · Volumen limpio"`
-  - Para el móvil, añade `--movil` (y `_movil` al nombre del archivo); para el A4, `--a4` (y `_A4`).
+    `python3 _generador/build2.py "personas/<cliente>/plan_fase1.md" "personas/<cliente>/Plan_Nutricional_<cliente>_<fase>_interactivo.pdf" --cliente "Nombre Apellido" --fase "Fase 1 · Volumen limpio"`
+  - **Estándar desde el 18-12-2026:** formato tablet (iPad) con índice visual y cabecera enlazada, y el PDF se llama `Plan_Nutricional_<cliente>_<fase>_interactivo.pdf`, en la carpeta del cliente.
+  - Para el móvil, añade `--movil` (y `_movil` en lugar de `_interactivo`); para el A4, `--a4` (y `_A4`).
+  - Funciona con el Python 3.9 del sistema de macOS: no uses sintaxis de Python 3.10 o posterior en el generador (ni `\` dentro de las expresiones de un f-string ni `match`).
   - Si el plan no sigue el formato, el generador dice qué sección y qué falta. Con `--html` guarda también el HTML intermedio junto al PDF.
   - `build2.py` lee los apartados del plan por los títulos `##` (`## 01 · Tu estrategia`, `## 08 · Días especiales`…), las recetas (`### D1 · …`) y los bloques (`#### Miércoles…`). **Mantén en el plan los títulos y el formato de `plantilla_plan.md`.** Los títulos `###` sí se pueden reescribir: salen tal cual en el PDF.
   - Recetas: cualquier sección `## NN · Nombre` con la línea `*Frase · elige 1 de N* · **≈ 800 kcal** · …` se pinta como toma, con cualquier número de recetas. La palabra en *cursiva* del título de la portada va en la segunda línea.

@@ -345,11 +345,12 @@ def extra_html(r):
         out += f'<h4 class="rc-x">{il(tit.rstrip(":"))}</h4><ul>{li}</ul>'
     return out
 
+CONSEJO_RE = r"^Consejo:\s*"
 def card(r):
     tags = "".join(f'<span class="chip">{ic(TAGICON.get(t, "clock"),12)} {t}</span>' for t in r["tags"])
     ings = "".join(f'<li><span>{il(a)}</span><b>{b}</b>{f"<em>{il(c)}</em>" if c else ""}</li>' for a, b, c in r["ing"])
     steps = "".join(f"<li>{il(s)}</li>" for s in r["steps"])
-    tips = "".join(f'<div class="tip">{ic("check",13)} <span>{il(re.sub(r"^Consejo:\s*", "", t))}</span></div>' for t in r["tips"])
+    tips = "".join(f'<div class="tip">{ic("check",13)} <span>{il(re.sub(CONSEJO_RE, "", t))}</span></div>' for t in r["tips"])
     return f'''<article class="rc" id="rc-{r['id']}">
   <header><div class="rc-id">{r['id']}</div><div class="rc-tt"><h3>{il(r['name'])}</h3><p>{il(r['sub'])}</p><div class="chips">{tags}</div></div>
   <div class="rc-ring">{ring(r,58,8)}<div><b>{r['kcal'].replace("≈ ","")}</b><span>kcal</span></div></div></header>
