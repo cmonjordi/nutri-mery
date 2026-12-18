@@ -259,3 +259,28 @@ a.ix{display:grid;grid-template-columns:auto 1fr auto;gap:3mm;align-items:center
 /* Intercambios: que el ejemplo quepa con las tarjetas */
 .p-int .ex li{padding:.15mm 0}
 .p-int .ex ul{padding-top:1mm;padding-bottom:1.2mm}
+
+/* ===== Índice visual (página 2) y cabecera para volver ===== */
+@page{
+  @top-left{font-family:"DM Sans",sans-serif;font-size:8pt;font-weight:700;color:#C8664A;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
+  @top-right{font-family:"DM Sans",sans-serif;font-size:8pt;font-weight:700;color:#1E3A34;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}}
+.p-ix .hd{margin-bottom:2.5mm}
+.p-ix .body{margin-bottom:1mm;color:var(--mute)}
+.ix-g{font-size:8pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:3.5mm 0 1.6mm;break-after:avoid}
+.xg{display:grid;grid-template-columns:1fr 1fr;gap:2mm}
+a.xc{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:2.2mm;align-items:center;background:#fff;border:1px solid var(--line);border-radius:3mm;padding:2mm 2.8mm;text-decoration:none;color:var(--ink);break-inside:avoid}
+.xc-i{grid-row:1/3;width:8.5mm;height:8.5mm;border-radius:50%;background:var(--s);color:var(--t);display:flex;align-items:center;justify-content:center}
+.xc-n{display:none}
+a.xc b{font-family:"Fraunces",serif;font-size:11pt;font-weight:600;color:var(--g);line-height:1.15}
+a.xc em{grid-column:2;font-style:normal;font-size:8pt;color:var(--mute);line-height:1.25}
+.xc-p{font-size:8pt;font-weight:700;color:var(--t);white-space:nowrap}
+a.xc .xc-p{grid-column:3;grid-row:1/3}
+.xrg{display:grid;grid-template-columns:1fr 1fr;gap:2mm}
+.xr{background:var(--g);border-radius:3mm;padding:2.4mm 2.8mm 2.6mm;break-inside:avoid}
+a.xr-h{display:grid;grid-template-columns:auto 1fr auto;column-gap:2.2mm;align-items:center;text-decoration:none}
+.xr-i{width:8.5mm;height:8.5mm;border-radius:50%;background:var(--g2);display:flex;align-items:center;justify-content:center}
+.xr-t b{display:block;font-family:"Fraunces",serif;font-size:11.5pt;font-weight:600;color:var(--s);line-height:1.15}
+.xr-t em{display:block;font-style:normal;font-size:8pt;color:#C9D3CE}
+.xr .xc-p{color:var(--m);align-self:start}
+.xr-cs{display:flex;flex-wrap:wrap;gap:1.4mm;margin-top:2mm}
+a.xr-c{font-family:"Fraunces",serif;font-size:9pt;font-weight:600;color:var(--g);background:var(--s);border-radius:1.6mm;padding:.6mm 2.2mm;text-decoration:none}

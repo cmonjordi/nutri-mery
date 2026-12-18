@@ -13,3 +13,16 @@ h2{font-size:26pt}
 /* Suplementos: en tablet, tarjetas en 2 columnas */
 .sup tbody{grid-template-columns:1fr 1fr}
 .sday{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm}
+/* Índice: recetas en 3 columnas para que todo quepa en una página */
+.xrg{grid-template-columns:1fr 1fr 1fr;gap:2.5mm}
+.xg{gap:2.5mm}
+/* Tarjeta de toma en vertical: icono y página arriba, nombre y códigos debajo */
+a.xr-h{grid-template-columns:auto 1fr;row-gap:1.4mm}
+.xr-t{grid-column:1/3;grid-row:2}
+.xr .xc-p{grid-column:2;grid-row:1;text-align:right;align-self:center}
+.xr-i{width:8mm;height:8mm}
+.xr-cs{gap:1mm}
+a.xr-c{font-size:8.5pt;padding:.5mm 1.6mm}
+.p-ix .hd{margin-bottom:1.5mm}
+a.xr-c{padding:.5mm 1.2mm}
+.ix-g{margin:3mm 0 1.5mm}
